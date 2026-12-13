@@ -1,0 +1,349 @@
+'use strict';
+
+const api=window.StorefrontStudio;
+const byId=id=>document.getElementById(id);
+const stages={draft:'제작 중',review:'검수 중',delivered:'납품 완료'};
+const brands={botanical:'보태니컬 · 세이지',aquatic:'워터리 · 블루',atelier:'아틀리에 · 피치',mono:'미니멀 · 흑백',night:'나이트 · 골드',clay:'내추럴 · 테라코타'};
+const labels={description:'제품 소개 및 핵심 카피',ingredients:'주요 성분 및 특징',concerns:'피부 고민별 추천',
+  texture:'제형과 발림성',application:'사용 방법과 순서',routine:'스킨케어 루틴',faq:'자주 묻는 질문'};
+const won=value=>Number(value||0).toLocaleString('ko-KR')+'원';
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>crypto.randomUUID();
+const active=()=>projects.find(project=>project.id===current);
+const title=project=>project.project||project.brand||'새 프로젝트';
+const frame=byId('preview-frame');
+const editor=byId('editor-body');
+let projects=[];
+let current='';
+let productId='';
+let tab='brand';
+let previewWidth=innerWidth>=1100?1440:innerWidth>=768?768:390;
+try{const saved=Number(localStorage.getItem('storefront-demo-width'));if(heights[saved])previewWidth=saved;}catch{}
+let db;
+let previewTimer;
+let savingError=false;
+
+function report(message,tone='normal'){
+  const feedback=byId('feedback');
+  feedback.dataset.tone=tone;
+  feedback.textContent=message;
+}
+function openDatabase(){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('storefront-studio-demo-v1',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('projects',{keyPath:'id'});
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+function loadProjects(){
+  return new Promise((resolve,reject)=>{
+    const request=db.transaction('projects').objectStore('projects').getAll();
+    request.onsuccess=()=>resolve(request.result.map(api.normalize));
+    request.onerror=()=>reject(request.error);
+  });
+}
+function save(project){
+  project.updated=new Date().toISOString();
+  if(!db){
+    report('이 브라우저에서 저장할 수 없습니다. 프로젝트 JSON으로 백업하세요.','error');
+    return;
+  }
+  try{
+    const transaction=db.transaction('projects','readwrite');
+    transaction.oncomplete=()=>{
+      savingError=false;
+      if(current===project.id) report('이 브라우저에 저장됨');
+    };
+    transaction.onabort=()=>{
+      savingError=true;
+      report('저장에 실패했습니다. 프로젝트 JSON으로 백업하세요.','error');
+    };
+    transaction.objectStore('projects').put(api.normalize(project));
+  }catch{
+    savingError=true;
+    report('저장에 실패했습니다. 프로젝트 JSON으로 백업하세요.','error');
+  }
+}
+function field(name,label,value,{type='text',max=80,placeholder='',area=false}={}){
+  const id='field-'+name;
+  return '<label class="field" for="'+id+'">'+label+(area?
+    '<textarea id="'+id+'" data-field="'+name+'" maxlength="'+max+'" placeholder="'+esc(placeholder)+'">'+esc(value)+'</textarea>':
+    '<input id="'+id+'" data-field="'+name+'" type="'+type+'" '+(type==='number'?'min="0" max="'+max+'" step="1"':'maxlength="'+max+'"')+' value="'+esc(value)+'" placeholder="'+esc(placeholder)+'">')+'</label>';
+}
+function selectField(name,label,value,values){
+  return '<label class="field" for="field-'+name+'">'+label+'<select id="field-'+name+'" data-field="'+name+'">'+
+    Object.entries(values).map(([key,text])=>'<option value="'+esc(key)+'"'+(key===value?' selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';
+}
+function assetField(name,label,value){
+  return '<div class="asset-row"><label class="field" for="image-'+name+'">'+label+
+    (value?'<img class="asset-thumb" src="'+value+'" alt="현재 등록 이미지">':'')+
+    '<input id="image-'+name+'" type="file" data-asset="'+name+'" accept="image/png,image/jpeg,image/webp"><small>JPG, PNG, WebP · 최대 2 MB</small></label>'+
+    (value?'<button type="button" class="button" data-remove-image="'+name+'">이미지 지우기</button>':'')+'</div>';
+}
+function renderSidebar(){
+  byId('project-count').textContent=projects.length+'개';
+  byId('projects').innerHTML=projects.map(project=>
+    '<button type="button" class="project-button" aria-current="'+String(project.id===current)+'" data-project="'+project.id+'">'+
+    '<span class="initial">'+esc((project.brand||title(project)).slice(0,1))+'</span>'+
+    '<span><strong>'+esc(title(project))+'</strong><small>'+stages[project.stage]+'</small></span></button>').join('');
+}
+function renderHeader(){
+  const project=active();
+  byId('template-name').textContent=api.templates.find(item=>item.id===project.template).name;
+  byId('project-title').textContent=title(project);
+  const itemCount=project.products.filter(product=>product.name?.trim()).length;
+  byId('project-meta').textContent=[project.client,stages[project.stage],'상품 '+itemCount+'개',project.estimate?'견적 '+won(project.estimate):''].filter(Boolean).join(' · ');
+  byId('preview-label').textContent=(project.brand||'내 스토어')+' · 쇼핑몰 미리보기';
+}
+function fitPreview(){
+  const stage=frame.parentElement;
+  const available=stage.clientWidth-16;
+  if(available<1)return;
+  const width=previewWidth;
+  const height=heights[width];
+  const full=document.fullscreenElement===byId('view');
+  const room=innerHeight-stage.getBoundingClientRect().top-16;
+  const scale=Math.min(1,available/width,full?Math.max(.1,room/height):1);
+  document.querySelectorAll('[data-width]').forEach(item=>item.setAttribute('aria-pressed',String(+item.dataset.width===width)));
+  frame.style.width=width+'px';
+  frame.style.height=height+'px';
+  frame.style.transform='scale('+scale+')';
+  stage.style.height=Math.round(height*scale+16)+'px';
+  byId('dimensions').textContent=width+' × '+height+' px · '+Math.round(scale*100)+'%';
+  stage.style.setProperty('--frame-padding',Math.max(8,(stage.clientWidth-width*scale)/2)+'px');
+}
+new ResizeObserver(fitPreview).observe(frame.parentElement);
+document.addEventListener('fullscreenchange',()=>{
+  byId('expand-preview').textContent=document.fullscreenElement?'전체 화면 종료':'전체 화면';
+  fitPreview();
+});
+byId('expand-preview').addEventListener('click',async()=>{
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await byId('view').requestFullscreen();
+  }catch{report('전체 화면을 열 수 없습니다. 브라우저의 전체 화면 설정을 확인하세요.','error');}
+});
+window.addEventListener('resize',fitPreview);
+function renderPreview(){
+  clearTimeout(previewTimer);
+  frame.srcdoc=api.build(active());
+}
+function renderBrand(project){
+  return '<div class="field-row">'+field('brand','브랜드명',project.brand,{max:60})+
+    selectField('theme','스토어 테마',project.theme,brands)+'</div>'+
+    field('headline','메인 헤드라인',project.headline,{area:true,max:160})+
+    field('introduction','메인 소개',project.introduction,{area:true,max:1200})+
+    assetField('hero','메인 이미지',project.hero)+
+    '<details><summary>브랜드 이야기와 이벤트</summary>'+
+    field('story','브랜드 이야기',project.story,{area:true,max:2200})+
+    assetField('storyImage','브랜드 이야기 이미지',project.storyImage)+
+    field('promotion','이벤트 팝업 문구',project.promotion,{area:true,max:400,placeholder:'비워두면 팝업이 열리지 않습니다.'})+'</details>';
+}
+function renderCatalog(project){
+  const product=project.products.find(item=>item.id===productId);
+  const controls='<div class="product-line">'+(product?selectField('selectProduct','편집할 상품',product.id,
+    Object.fromEntries(project.products.map((item,index)=>[item.id,item.name||'새 상품 '+(index+1)]))):'')+
+    '<button type="button" class="button" id="new-product"'+(project.products.length>=20?' disabled':'')+'>＋ 상품 추가</button></div>';
+  if(!product)return controls+'<p>등록된 상품이 없습니다. 상품을 추가해 스토어를 구성하세요.</p>';
+  return controls+field('name','상품명',product.name,{max:100})+
+    '<div class="field-row">'+field('category','상품 유형',product.category,{max:60})+field('volume','용량 또는 규격',product.volume,{max:60})+'</div>'+
+    field('price','판매가 (원)',product.price,{type:'number',max:100000000})+
+    field('benefit','구매 혜택',product.benefit,{max:100,placeholder:'확정된 혜택이 있을 때만 입력하세요'})+
+    '<label class="check"><input type="checkbox" data-field="soldOut"'+(product.soldOut?' checked':'')+'>품절로 표시하고 구매 중지</label>'+
+    assetField('image','상품 이미지',product.image)+
+    '<details open><summary>상품 상세 콘텐츠</summary>'+Object.entries(labels).map(([name,label])=>field(name,label,product[name],{area:true,max:1600})).join('')+'</details>'+
+    '<button type="button" class="button danger" id="remove-product">이 상품 삭제</button>';
+}
+function renderHandoff(project){
+  return renderCafe24(project)+field('project','프로젝트명',project.project)+field('client','고객사',project.client)+
+    '<div class="field-row">'+selectField('stage','제작 상태',project.stage,stages)+
+    field('estimate','제작 견적 (원)',project.estimate,{type:'number',max:1000000000})+'</div>'+
+    field('shipping','배송·교환 및 고객 안내',project.shipping,{area:true,max:1800})+
+    '<ul><li>고객사와 제작 견적은 프로젝트 JSON에 저장됩니다.</li><li>고객 확인용 HTML에는 회원·결제·상담의 시연 화면이 포함됩니다.</li></ul>';
+}
+function renderEditor(){
+  const project=active();
+  document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
+  byId('tip').textContent=tips[tab];
+  editor.innerHTML=({brief:renderBrief,brand:renderBrand,catalog:renderCatalog,design:renderDesign,audit:renderAudit,handoff:renderHandoff})[tab](project);
+}
+function renderAll(){
+  renderSidebar();renderHeader();renderEditor();renderPreview();
+}
+function choose(id,focus=false){
+  stopAudit();
+  current=id;
+  productId=active().products[0]?.id||'';
+  try{localStorage.setItem('storefront-demo-active-project',id);}catch{}
+  renderAll();
+  if(focus) byId('workspace').focus({preventScroll:true});
+}
+function addProject(project){
+  projects.unshift(api.normalize(project));
+  choose(project.id,true);
+  save(active());
+}
+function editorRecord(project){
+  return tab==='catalog'?project.products.find(product=>product.id===productId):project;
+}
+function refreshRecord(project){
+  stopAudit();
+  project.brief.checks.fill(false);
+  save(project);renderSidebar();renderHeader();
+  clearTimeout(previewTimer);
+  previewTimer=setTimeout(renderPreview,380);
+}
+function download(content,extension,type){
+  const object=URL.createObjectURL(new Blob([content],{type}));
+  const link=document.createElement('a');
+  link.href=object;
+  const name=(active().brand||title(active())).replace(/[<>:"/\\|?*\u0000-\u001f]/g,'-').slice(0,60);
+  link.download=name+'.'+extension;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(object),30000);
+}
+function fileAsDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button||!active())return;
+  const project=active();
+  if(button.dataset.project){choose(button.dataset.project,true);return;}
+  if(button.dataset.tab){
+    tab=button.dataset.tab;
+    const next=editor.contains(button);
+    renderEditor();
+    if(next)document.querySelector('.tabs [aria-pressed=true]').focus();
+    return;
+  }
+  if(button.dataset.width){
+    previewWidth=Number(button.dataset.width);
+    try{localStorage.setItem('storefront-demo-width',String(previewWidth));}catch{}
+    fitPreview();
+    document.querySelectorAll('[data-width]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    return;
+  }
+  if(button.dataset.removeImage){
+    editorRecord(project)[button.dataset.removeImage]='';
+    renderEditor();refreshRecord(project);
+    editor.querySelector('input[type=file]')?.focus();
+  }
+  if(button.id==='new-product'&&project.products.length<20){
+    const product={id:uid(),name:'',price:0};
+    project.products.push(product);
+    productId=product.id;
+    renderEditor();refreshRecord(project);
+    byId('field-name').focus();
+  }
+  if(button.id==='remove-product'){
+    const product=project.products.find(item=>item.id===productId);
+    if(!product||!window.confirm((product.name||'이 상품')+'을 프로젝트에서 삭제할까요?'))return;
+    project.products=project.products.filter(item=>item.id!==productId);
+    productId=project.products[0]?.id||'';
+    renderEditor();refreshRecord(project);
+    byId('new-product').focus();
+  }
+  if(button.id==='refresh-preview')renderPreview();
+  if(button.id==='run-audit')runAudit(project);
+  if(button.id==='export-design')download(designRecord(project),'DESIGN.md','text/markdown;charset=utf-8');
+  if(button.id==='export-project') download(JSON.stringify(api.normalize(project),null,2),'json','application/json');
+  if(button.id==='export-html'){
+    if(!project.brand.trim()||!project.products.some(item=>item.name?.trim())){
+      report('HTML을 내보내려면 브랜드명과 상품을 한 개 이상 입력하세요.','error');
+      tab=project.brand.trim()?'catalog':'brand';renderEditor();
+      const target=byId('field-brand')||byId('field-name')||byId('new-product');
+      target.setAttribute('aria-describedby','feedback');target.focus();return;
+    }
+    download(api.build(project),'html','text/html;charset=utf-8');
+    report('스토어 HTML을 내보냈습니다.');
+  }
+});
+editor.addEventListener('input',event=>{
+  const field=event.target.dataset.field;
+  if(!field||field==='selectProduct')return;
+  const project=active();
+  const value=event.target.type==='checkbox'?event.target.checked:event.target.type==='number'?event.target.valueAsNumber||0:event.target.value;
+  if(field==='theme')project.colors={};
+  if(tab==='brief'||tab==='audit'){
+    if(field.startsWith('ref-')){
+      const [,index,key]=field.split('-');
+      project.brief.references[index][key]=value;
+    }else if(field.startsWith('check-')){
+      project.brief.checks[Number(field.slice(6))]=value;
+      byId('progress').textContent=progress(project);
+    }else project.brief[field]=value;
+    save(project);return;
+  }
+  editorRecord(project)[field]=value;
+  if(tab==='handoff'&&field!=='shipping'){
+    if(field==='cafeSequence'){
+      byId('cafe-status').textContent='';
+      event.target.removeAttribute('aria-describedby');
+    }
+    save(project);renderSidebar();renderHeader();return;
+  }
+  if(tab==='design'&&field==='theme')updatePalette(project);
+  refreshRecord(project);
+});
+editor.addEventListener('change',async event=>{
+  const input=event.target;
+  if(input.dataset.field==='selectProduct'){
+    productId=input.value;renderEditor();
+    byId('field-selectProduct').focus();return;
+  }
+  if(!input.dataset.asset)return;
+  const file=input.files[0];
+  if(!file)return;
+  const owner=active();
+  const record=editorRecord(owner);
+  const key=input.dataset.asset;
+  if(!/^image\/(?:png|jpe?g|webp)$/i.test(file.type)||file.size>2*1024*1024){
+    report('2 MB 이하의 JPG, PNG, WebP 이미지를 선택하세요.','error');
+    input.value='';return;
+  }
+  try{
+    const data=await fileAsDataUrl(file);
+    const bitmap=await createImageBitmap(file);
+    bitmap.close();
+    record[key]=data;
+    if(active()===owner){renderEditor();refreshRecord(owner);}
+    else save(owner);
+  }catch{
+    report('이미지를 읽을 수 없습니다. 다른 파일을 선택하세요.','error');
+  }
+});
+byId('import-file').addEventListener('change',async event=>{
+  const input=event.target;
+  const file=input.files[0];
+  if(!file)return;
+  try{
+    if(file.size>72*1024*1024)throw new Error('too large');
+    const value=JSON.parse(await file.text());
+    if(!value||!Array.isArray(value.products)||typeof value.brand!=='string')throw new Error('invalid project');
+    tab='brand';addProject({...api.normalize(value),id:uid()});
+  }catch{
+    report('스토어 제작 프로젝트 JSON을 읽을 수 없습니다.','error');
+  }finally{input.value='';}
+});
+
+(async()=>{
+  if(!api){report('쇼핑몰 생성 엔진을 읽을 수 없습니다. 원래 폴더에서 다시 열어 주세요.','error');return;}
+  try{db=await openDatabase();projects=await loadProjects();}catch{}
+  if(!projects.length){
+    projects=[api.normalize(window.YunluStudioSample)];
+    save(projects[0]);
+  }
+  let last;
+  try{last=localStorage.getItem('storefront-demo-active-project');}catch{}
+  choose(projects.some(project=>project.id===last)?last:projects[0].id);
+  if(!db||savingError) report('이 브라우저에서 자동 저장할 수 없습니다. 프로젝트 JSON으로 백업하세요.','error');
+})();
+

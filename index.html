@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,"><title>Storefront Studio · 쇼핑몰 제작</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<a class="skip" href="#workspace">제작 화면으로 이동</a>
+<header class="top">
+  <a class="brand" href="./index.html"><span class="mark" aria-hidden="true">S</span><span>Storefront Studio<small>쇼핑몰 제작 데모</small></span></a>
+  <div class="top-actions"><input id="import-file" type="file" accept=".json,application/json"><label class="button quiet" for="import-file">프로젝트 가져오기</label><button type="button" class="button" id="new-project">＋ 새 프로젝트</button></div>
+</header>
+<div class="layout">
+  <aside class="rail" aria-labelledby="project-list-title">
+    <div class="rail-head"><h2 id="project-list-title">프로젝트</h2><span id="project-count"></span></div>
+    <nav id="projects" aria-label="프로젝트 목록"></nav>
+    <div class="rail-bottom"><span class="local-icon" aria-hidden="true"></span> 이 브라우저에만 저장</div>
+  </aside>
+  <main id="workspace" tabindex="-1">
+    <header class="work-head">
+      <div><p class="context">제작 워크스페이스</p><h1 id="project-title">프로젝트를 불러오는 중</h1><p id="project-meta"></p></div>
+      <div class="actions"><button type="button" class="button" id="export-project">프로젝트 JSON</button><button type="button" class="button primary" id="export-html">HTML 다운로드</button></div>
+    </header>
+    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    <nav class="switch" aria-label="작업 화면"><a href="#edit">편집하기</a><a href="#view">미리보기 ↓</a></nav>
+    <div class="work-grid">
+      <section class="panel editor" id="edit" aria-label="프로젝트 편집">
+        <header class="panel-head"><div><h2>스토어 편집</h2><p id="tip">브랜드와 상품 콘텐츠를 입력하세요.</p></div></header>
+        <div class="template-bar"><div><small>홈 템플릿</small><strong id="template-name"></strong></div><button class="button" id="change-template" aria-haspopup="dialog" type="button">템플릿 변경</button></div>
+        <div class="tabs" role="group" aria-label="편집 영역">
+          <button type="button" data-tab="brief" aria-pressed="false">기획</button>
+          <button type="button" data-tab="brand" aria-pressed="true">브랜드</button>
+          <button type="button" data-tab="catalog" aria-pressed="false">상품</button>
+          <button type="button" data-tab="design" aria-pressed="false">디자인</button>
+          <button type="button" data-tab="audit" aria-pressed="false">검수</button>
+          <button type="button" data-tab="handoff" aria-pressed="false">납품</button>
+        </div>
+        <div id="editor-body" class="editor-body"></div>
+      </section>
+      <section class="panel preview" id="view" aria-labelledby="preview-title">
+        <header class="panel-head"><div><h2 id="preview-title">스토어 미리보기</h2><p id="dimensions"></p></div>
+          <button type="button" class="button" id="expand-preview">전체 화면</button>
+          <div class="devices screen-sizes" role="group" aria-label="미리보기 폭 (px)">
+            <button type="button" data-width="360" aria-pressed="false">소형 <span>360</span></button>
+            <button type="button" data-width="390" aria-pressed="true">모바일 <span>390</span></button>
+            <button type="button" data-width="768" aria-pressed="false">태블릿 <span>768</span></button>
+            <button type="button" data-width="1440" aria-pressed="false">PC <span>1440</span></button>
+          </div>
+        </header>
+        <div class="preview-tools"><a href="#edit" class="mini">↑ 편집</a><span id="preview-label">스토어 미리보기</span><button id="refresh-preview" class="mini" type="button">새로고침</button></div>
+        <div class="preview-stage"><iframe id="preview-frame" title="생성된 쇼핑몰" sandbox="allow-scripts"></iframe></div>
+      </section>
+    </div>
+  </main>
+</div>
+<dialog id="templates" aria-labelledby="templates-title">
+  <header class="gallery-head">
+    <div><h2 id="templates-title">홈 템플릿 선택</h2><p id="gallery-help"></p></div>
+    <button type="button" class="button" id="close-templates" aria-label="템플릿 선택 닫기">닫기</button>
+  </header>
+  <div id="template-grid"></div>
+  <section id="template-detail" hidden aria-labelledby="template-title">
+    <div class="try-panel">
+      <button type="button" class="button" id="all-templates">← 전체 목록</button>
+      <div><h3 id="template-title"></h3><p id="template-description"></p></div>
+      <div class="devices" role="group" aria-label="템플릿 미리보기 폭">
+        <button type="button" data-try="390" aria-pressed="true">모바일</button>
+        <button type="button" data-try="1440" aria-pressed="false">PC</button>
+      </div>
+      <label class="check" id="style-option"><input id="use-defaults" type="checkbox">추천 색상·서체·간격·모서리도 적용</label>
+      <p class="hint" id="template-source"></p>
+      <button type="button" class="button primary" id="apply-template"></button>
+    </div>
+    <div class="try-stage"><iframe id="try-frame" title="선택한 홈 템플릿 체험" sandbox="allow-scripts"></iframe></div>
+  </section>
+</dialog>
+<script src="./engine.js"></script>
+<script src="sample.js"></script>
+<script src="design.js"></script>
+<script src="studio.js"></script>
+<script src="gallery.js"></script>
+<script src="cafe24.js"></script>
+</body>
+</html>
