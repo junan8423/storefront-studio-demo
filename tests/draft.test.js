@@ -1,17 +1,33 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { createHandler, prompt, validate } = require('../server/draft');
+const { createHandler, firestoreStore, prompt, validate } = require('../server/draft');
 
-function memoryStore() {
-  const locks = new Map(); let used = 0;
-  return {
-    used: () => used,
-    async lockedUntil(who) { return (locks.get(who) || {}).until || 0; },
-    async recordFailure(who, max, ms) { const l = locks.get(who) || { fails: 0, until: 0 }; l.fails += 1; const n = l.fails; if (n >= max) { l.fails = 0; l.until = Date.now() + ms; } locks.set(who, l); return n; },
-    async clearFailures(who) { locks.delete(who); },
-    async reserveDaily(limit) { if (used >= limit) return null; used += 1; return used; }
+// In-memory Firestore stand-in: transactions run one at a time, like Firestore's serializable ones.
+function fakeDb() {
+  const docs = new Map(); let chain = Promise.resolve();
+  const snap = id => ({ exists: docs.has(id), get: key => (docs.get(id) || {})[key] });
+  const ref = id => ({ id, get: async () => snap(id) });
+  const db = {
+    docs,
+    collection: name => ({ doc: key => ref(name + '/' + key) }),
+    runTransaction(fn) {
+      const run = chain.then(async () => {
+        await new Promise(r => setImmediate(r));
+        const writes = [];
+        const tx = { get: async r => snap(r.id), set: (r, v, o) => writes.push(() => docs.set(r.id, o && o.merge ? { ...(docs.get(r.id) || {}), ...v } : v)), delete: r => writes.push(() => docs.delete(r.id)) };
+        const out = await fn(tx); writes.forEach(w => w()); return out;
+      });
+      chain = run.catch(() => {}); return run;
+    }
   };
+  return db;
+}
+const FieldValue = { serverTimestamp: () => 'ts' };
+function memoryStore(now = Date.now) {
+  const db = fakeDb(); const store = firestoreStore(db, FieldValue, now);
+  store.used = () => Number((db.docs.get('draftUsage/' + new Date(now() + 9 * 3600000).toISOString().slice(0, 10)) || {}).count || 0);
+  store.db = db; return store;
 }
 function fakeClaude(reply) {
   const calls = [];
@@ -81,4 +97,24 @@ test('prompt keeps worker text inside the product tag and names the law', () => 
   const { system, user } = prompt(validate(body));
   assert.match(system, /화장품법 제13조/);
   assert.match(user, /<product>[\s\S]*녹차 잎[\s\S]*<\/product>/);
+});
+test('racing wrong codes cannot clear an active lock', async () => {
+  const { handler } = make();
+  await Promise.all(Array.from({ length: 12 }, () => call(handler, { code: 'nope' })));
+  assert.strictEqual((await call(handler)).status, 429);
+});
+test('wrong codes from many addresses lock everyone', async () => {
+  const { handler, claude } = make();
+  for (let i = 0; i < 25; i++) await call(handler, { code: 'nope', ip: '10.0.0.' + i });
+  const r = await call(handler, { ip: '9.9.9.9' });
+  assert.strictEqual(r.status, 429);
+  assert.strictEqual(claude.calls.length, 0);
+});
+test('a lock is never shortened and expires on time', async () => {
+  let t = 1e12; const store = memoryStore(() => t);
+  for (let i = 0; i < 5; i++) await store.recordFailure('a', { max: 5, maxAll: 99, lockMs: 1000 });
+  const until = await store.lockedUntil('a');
+  t += 500; await store.recordFailure('a', { max: 5, maxAll: 99, lockMs: 1000 }); await store.clearFailures('a');
+  assert.strictEqual(await store.lockedUntil('a'), until);
+  t += 600; assert.ok(await store.lockedUntil('a') < t);
 });
