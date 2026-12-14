@@ -3,6 +3,7 @@
   // Detail sections live in sections.js; engine.build() embeds the same kit into the store page.
   const sectionKit=typeof root.StudioSectionKit==='function'?root.StudioSectionKit:typeof require==='function'?require('./sections.js'):null;
   const kit=sectionKit?sectionKit():null;
+  const promoKitSource=typeof root.StudioPromoKit==='function'?root.StudioPromoKit:typeof require==='function'?require('./promo.js'):null;
   const pageKitSource=typeof root.StudioPageKit==='function'?root.StudioPageKit:typeof require==='function'?require('./pages.js'):null;
   const pageKit=pageKitSource?pageKitSource():null;
   const shopKitSource=typeof root.StudioShopKit==='function'?root.StudioShopKit:typeof require==='function'?require('./shop.js'):null;
@@ -38,15 +39,17 @@
       href:'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'},
     suit:{label:'SUIT',stack:'"SUIT Variable",SUIT,system-ui,"Malgun Gothic",sans-serif',weight:760,
       href:'https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css'},
+    wanted:{label:'원티드 산스',stack:'"Wanted Sans Variable","Wanted Sans","Pretendard Variable",Pretendard,system-ui,"Malgun Gothic",sans-serif',weight:720,
+      href:'https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css'},
     plex:{label:'IBM Plex Sans KR',stack:'"IBM Plex Sans KR",Pretendard,system-ui,"Malgun Gothic",sans-serif',weight:600,google:'IBM+Plex+Sans+KR:wght@400;500;600'},
     noto:{label:'Noto Sans KR',stack:'"Noto Sans KR","Malgun Gothic",system-ui,sans-serif',weight:700,google:'Noto+Sans+KR:wght@400;500;700'},
     dodum:{label:'고운돋움',stack:'"Gowun Dodum",Pretendard,"Malgun Gothic",sans-serif',weight:400,google:'Gowun+Dodum'},
     blackhan:{label:'검은고딕 (Black Han Sans)',stack:'"Black Han Sans",Pretendard,"Malgun Gothic",sans-serif',weight:400,google:'Black+Han+Sans',display:true},
-    gowun:{label:'고운바탕',stack:'"Gowun Batang","Noto Serif KR",Batang,serif',weight:700,google:'Gowun+Batang:wght@400;700'},
-    hahmlet:{label:'함렛 (Hahmlet)',stack:'Hahmlet,"Noto Serif KR",Batang,serif',weight:600,google:'Hahmlet:wght@400;600;700'},
-    myeongjo:{label:'나눔명조',stack:'"Nanum Myeongjo","Noto Serif KR",Batang,serif',weight:700,google:'Nanum+Myeongjo:wght@400;700'},
-    book:{label:'Noto Serif KR',stack:'"Noto Serif KR",Batang,serif',weight:600,google:'Noto+Serif+KR:wght@400;600'},
-    editorial:{label:'Playfair Display + 명조',stack:'"Playfair Display","Noto Serif KR",Batang,serif',weight:500,google:'Playfair+Display:wght@400;500&family=Noto+Serif+KR:wght@400;600'},
+    gowun:{label:'고운바탕 (명조)',stack:'"Gowun Batang","Noto Serif KR",Batang,serif',weight:700,google:'Gowun+Batang:wght@400;700'},
+    hahmlet:{label:'함렛 (명조)',stack:'Hahmlet,"Noto Serif KR",Batang,serif',weight:600,google:'Hahmlet:wght@400;600;700'},
+    myeongjo:{label:'나눔명조 (명조)',stack:'"Nanum Myeongjo","Noto Serif KR",Batang,serif',weight:700,google:'Nanum+Myeongjo:wght@400;700'},
+    book:{label:'Noto Serif KR (명조)',stack:'"Noto Serif KR",Batang,serif',weight:600,google:'Noto+Serif+KR:wght@400;600'},
+    editorial:{label:'Playfair Display (명조)',stack:'"Playfair Display","Noto Serif KR",Batang,serif',weight:500,google:'Playfair+Display:wght@400;500&family=Noto+Serif+KR:wght@400;600'},
     inter:{label:'Inter',stack:'Inter,"Pretendard Variable",Pretendard,system-ui,"Malgun Gothic",sans-serif',weight:700,google:'Inter:wght@400;600;700'},
     system:{label:'시스템 고딕',stack:'system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif',weight:700},
     custom:{label:'브랜드 웹폰트',stack:'"StudioBrand",system-ui,"Malgun Gothic",sans-serif',weight:600}
@@ -73,25 +76,25 @@
   // Each template is a different kind of store, not a variation of one home page.
   const templates=[
     {id:'launch',name:'브랜드 런칭',use:'신규 D2C 브랜드',description:'큰 사진과 브랜드 한 문장으로 시작해 대표 상품 3개와 브랜드 이야기로 이어집니다.',
-      defaults:{theme:'sage',typeface:'gowun',bodyFont:'pretendard',rounded:'square',density:'regular'},fields:[]},
+      defaults:{theme:'sage',typeface:'wanted',bodyFont:'pretendard',rounded:'square',density:'regular'},fields:[]},
     {id:'landing',name:'단일 상품 랜딩',use:'주력 상품 하나 · 광고 유입',description:'상품 한 개의 가격과 구매 버튼을 첫 화면에 두고, 특징·사용법·질문을 읽는 동안 구매 영역이 따라옵니다.',
       defaults:{theme:'clear',typeface:'pretendard',bodyFont:'pretendard',rounded:'round',density:'regular'},fields:['leadProduct']},
     {id:'mall',name:'카테고리 몰',use:'상품 수가 많은 종합몰',description:'검색창과 카테고리 탭, 정렬로 많은 상품을 빠르게 좁혀 봅니다. 할인율과 품절이 목록에서 바로 보입니다.',
       defaults:{theme:'commerce',typeface:'suit',bodyFont:'suit',rounded:'soft',density:'compact'},fields:[]},
     {id:'sale',name:'기획전 · 세일',use:'시즌 행사 · 쿠폰',description:'행사 기간과 남은 날, 쿠폰 받기를 첫 화면에 크게 두고 할인율이 큰 상품부터 보여줍니다.',
-      defaults:{theme:'sale',typeface:'blackhan',bodyFont:'pretendard',rounded:'square',density:'compact'},fields:['eventStart','eventEnd','coupon']},
+      defaults:{theme:'sale',typeface:'pretendard',bodyFont:'pretendard',rounded:'square',density:'compact'},fields:['eventStart','eventEnd','coupon']},
     {id:'editorial',name:'에디토리얼',use:'라이프스타일 · 브랜드 저널',description:'사진과 글을 먼저 읽고, 글 옆에 따라오는 제품 목록에서 바로 상세로 이동합니다.',
-      defaults:{theme:'stone',typeface:'hahmlet',bodyFont:'book',rounded:'square',density:'regular'},fields:[]},
+      defaults:{theme:'stone',typeface:'suit',bodyFont:'pretendard',rounded:'square',density:'regular'},fields:[]},
     {id:'lookbook',name:'룩북 갤러리',use:'패션 · 리빙',description:'크기가 다른 사진을 격자로 엮고 글은 최소로 둡니다. 사진 아래 상품명과 가격에서 상세로 이동합니다.',
-      defaults:{theme:'gallery',typeface:'editorial',bodyFont:'pretendard',rounded:'square',density:'compact'},fields:[]},
+      defaults:{theme:'gallery',typeface:'inter',bodyFont:'pretendard',rounded:'square',density:'compact'},fields:[]},
     {id:'spec',name:'사양 · 가격표',use:'전자 · 식품 · 규격품',description:'규격, 판매가, 단위 가격을 표로 정렬하고 최대 세 상품을 골라 나란히 비교합니다.',
       defaults:{theme:'tech',typeface:'plex',bodyFont:'plex',rounded:'soft',density:'compact'},fields:[]},
     {id:'subscribe',name:'정기배송',use:'소모품 · 구독',description:'상품과 배송 주기, 수량을 고르면 회차별 금액과 할인이 바로 계산됩니다.',
       defaults:{theme:'amber',typeface:'pretendard',bodyFont:'pretendard',rounded:'round',density:'regular'},fields:['cycles','subscribeDiscount','subscribeNote']},
     {id:'gift',name:'선물 큐레이션',use:'선물 세트 · 명절',description:'가격대 버튼으로 선물을 고르고, 포장과 메시지 카드 안내를 함께 보여줍니다.',
-      defaults:{theme:'blush',typeface:'myeongjo',bodyFont:'pretendard',rounded:'soft',density:'regular'},fields:['giftNote']},
+      defaults:{theme:'blush',typeface:'wanted',bodyFont:'pretendard',rounded:'soft',density:'regular'},fields:['giftNote']},
     {id:'local',name:'소상공인 원페이지',use:'공방 · 베이커리 · 매장',description:'소개, 상품, 오시는 길, 문의를 한 페이지에 담고 위쪽 메뉴로 바로 이동합니다.',
-      defaults:{theme:'olive',typeface:'dodum',bodyFont:'pretendard',rounded:'soft',density:'regular'},fields:['address','hours','phone','mapUrl']}
+      defaults:{theme:'olive',typeface:'pretendard',bodyFont:'pretendard',rounded:'soft',density:'regular'},fields:['address','hours','phone','mapUrl']}
   ];
   // Industries change what a product needs to say: section labels, the legally required
   // product information (상품 정보 고시), purchase options and which templates suit it.
@@ -108,22 +111,22 @@
   const hfImported='수입식품안전관리 특별법에 따른 수입신고를 필함';
   const infoKeys=Object.keys(infoLabels);
   const industries={
-    beauty:{detail:['story-a','story-b','basic-a'],label:'뷰티',volume:'용량',templates:['launch','landing','subscribe','gift'],options:[],
+    beauty:{style:'editorial',detail:['story-a','story-b','basic-a'],label:'뷰티',volume:'용량',templates:['launch','landing','subscribe','gift'],options:[],
       sections:{description:'제품 소개',ingredients:'주요 성분과 특징',concerns:'이런 분께 권해요',texture:'제형과 사용감',application:'사용 방법',routine:'함께 쓰는 순서',faq:'자주 묻는 질문'},
       info:['expiry','madeIn','maker','caution']},
-    food:{detail:['use-a','story-a','basic-b'],label:'식품',volume:'내용량',templates:['subscribe','gift','local','spec'],options:[],
+    food:{style:'band',detail:['use-a','story-a','basic-b'],label:'식품',volume:'내용량',templates:['subscribe','gift','local','spec'],options:[],
       sections:{description:'상품 소개',ingredients:'원재료와 특징',concerns:'이렇게 즐겨요',texture:'맛과 식감',application:'보관과 섭취 방법',routine:'함께 먹으면 좋은 것',faq:'자주 묻는 질문'},
       info:['origin','shelfLife','storage','allergen','maker']},
-    fashion:{detail:['gallery-a','gallery-b','basic-b'],label:'패션',volume:'핏 · 구성',templates:['lookbook','mall','sale','editorial'],options:['사이즈','색상'],
+    fashion:{style:'editorial',detail:['gallery-a','gallery-b','basic-b'],label:'패션',volume:'핏 · 구성',templates:['lookbook','mall','sale','editorial'],options:['사이즈','색상'],
       sections:{description:'상품 소개',ingredients:'소재와 특징',concerns:'이런 분께 권해요',texture:'핏과 착용감',application:'세탁과 관리',routine:'코디 제안',faq:'자주 묻는 질문'},
       info:['material','care','sizeGuide','madeIn','maker']},
-    living:{detail:['use-b','gallery-b','story-b'],label:'리빙',volume:'크기 · 용량',templates:['editorial','launch','gift','lookbook'],options:['색상'],
+    living:{style:'editorial',detail:['use-b','gallery-b','story-b'],label:'리빙',volume:'크기 · 용량',templates:['editorial','launch','gift','lookbook'],options:['색상'],
       sections:{description:'상품 소개',ingredients:'소재와 특징',concerns:'이런 공간에 어울려요',texture:'질감과 사용감',application:'사용과 관리 방법',routine:'함께 쓰면 좋은 것',faq:'자주 묻는 질문'},
       info:['material','dimension','care','madeIn','maker']},
-    tech:{detail:['basic-b','story-b','basic-a'],label:'전자 · 가전',volume:'규격',templates:['spec','landing','mall','sale'],options:['색상'],
+    tech:{style:'mix',detail:['basic-b','story-b','basic-a'],label:'전자 · 가전',volume:'규격',templates:['spec','landing','mall','sale'],options:['색상'],
       sections:{description:'상품 소개',ingredients:'주요 사양과 특징',concerns:'이런 분께 권해요',texture:'사용 환경',application:'연결과 사용 방법',routine:'구성품',faq:'자주 묻는 질문'},
       info:['model','cert','power','dimension','released','madeIn','warranty']},
-    health:{detail:['basic-b','story-a','use-a'],label:'건강기능식품',volume:'내용량 · 섭취 기간',templates:['subscribe','landing','launch','spec'],options:[],
+    health:{style:'mix',detail:['basic-b','story-a','use-a'],label:'건강기능식품',volume:'내용량 · 섭취 기간',templates:['subscribe','landing','launch','spec'],options:[],
       sections:{description:'제품 소개',ingredients:'원료와 함량',concerns:'이런 분께 권해요',texture:'제형과 섭취감',application:'섭취 방법',routine:'함께 챙기면 좋은 것',faq:'자주 묻는 질문'},
       info:['function','intake','hfCaution','nutrition','materials','packUnit','shelfLife','storage','makerAddr','safety','gmo','csPhone','reviewNo'],
       // Products marked 일반식품 in a health store follow the food notice and food wording rules.
@@ -163,6 +166,14 @@
     {id:'use-b',concept:'활용형',name:'활용 B · 상황',description:'아침에, 선물로, 여행에서처럼 쓰는 상황별 카드로 보여줍니다.',guide:['아침에','선물로','여행에서','함께 쓰면']}
   ];
   const detailIds=detailTemplates.map(t=>t.id);
+  // Detail styles: how the sections look (bands, type weight, cards or rules). Each industry has a default.
+  const detailStyles=[
+    {id:'basic',name:'기본',description:'섹션을 흰 바탕에 카드로 나열합니다. 이전 화면과 같습니다.'},
+    {id:'band',name:'브랜드 밴드',description:'브랜드색 띠와 연한 띠가 번갈아 나오고, 굵은 큰 글자와 숫자로 핵심을 보여 줍니다.'},
+    {id:'editorial',name:'에디토리얼',description:'카드 대신 가는 선으로 나누고, 차분한 굵기의 제목과 넉넉한 여백으로 읽힙니다.'},
+    {id:'mix',name:'밴드 + 에디토리얼',description:'근거 · 보장은 진한 띠와 큰 숫자로, 목록 · 원료 · 가격은 가는 선으로 정리합니다.'}
+  ];
+  const styleIds=detailStyles.map(t=>t.id);
   // Ad creative and landing A/B settings (ads tab). Work data only: never part of the store HTML.
   function normalizeAds(source){
     const s=source&&typeof source==='object'?source:{};
@@ -239,6 +250,16 @@
     const template=legacyTemplates[source.template]||source.template;
     const map=clean(source.mapUrl,500);
     const history=Array.isArray(source.history)?source.history.slice(-40).map(entry=>({date:day(entry?.date),text:clean(entry?.text,160)})).filter(entry=>entry.date&&entry.text):[];
+    // Projects saved before detail styles: sections left on 'none' follow the new style.
+    const legacyStyle=!styleIds.includes(source.detailStyle);
+    // Fonts: templates used serif and handwriting faces by default until 2026-12-15. Projects that still carry
+    // one of those old defaults (or no valid choice) move once to the template's sans default; picks made by hand later stay.
+    const tpl=templates.find(t=>t.id===template)||templates[0];
+    const oldFace={launch:'gowun',sale:'blackhan',editorial:'hahmlet',lookbook:'editorial',gift:'myeongjo',local:'dodum'};
+    const fontRev=source.fontRev===2;
+    const pickedFace=['sans','serif'].includes(source.typeface)||validFont(source.typeface)?source.typeface:'';
+    const typeface=!pickedFace||(!fontRev&&(pickedFace==='serif'||pickedFace===oldFace[tpl.id]))?tpl.defaults.typeface:pickedFace;
+    const bodyFont=!validFont(source.bodyFont)||(!fontRev&&source.bodyFont==='book')?tpl.defaults.bodyFont:source.bodyFont;
     const out={
       id:id(source.id), brand:clean(source.brand,60), client:clean(source.client,80),
       project:clean(source.project,80), stage:stages.includes(source.stage)?source.stage:'draft',
@@ -247,11 +268,12 @@
       template:templates.some(t=>t.id===template)?template:'launch',
       industry:Object.hasOwn(industries,source.industry)?source.industry:'beauty',
       detailTemplate:detailIds.includes(source.detailTemplate)?source.detailTemplate:'basic-a',
+      detailStyle:styleIds.includes(source.detailStyle)?source.detailStyle:(industries[source.industry]||industries.beauty).style||'mix',
       colors:Object.fromEntries(roles.filter(key=>hex(source.colors?.[key])).map(key=>[key,source.colors[key].toLowerCase()])),
-      fontData,bodyFont:validFont(source.bodyFont)?source.bodyFont:'pretendard',
+      fontData,bodyFont,fontRev:2,
       bodyScale:['small','large'].includes(source.bodyScale)?source.bodyScale:'normal',
       titleScale:['small','large'].includes(source.titleScale)?source.titleScale:'normal',
-      typeface:['sans','serif'].includes(source.typeface)||validFont(source.typeface)?source.typeface:'serif',
+      typeface,
       rounded:['soft','round'].includes(source.rounded)?source.rounded:'square',
       cafeSequence:integer(source.cafeSequence,99999)||1,
       density:source.density==='compact'?'compact':'regular',cta:clean(source.cta,24),
@@ -277,7 +299,7 @@
         seen.add(productId);
         const details=Object.fromEntries(detailFields.map(key=>[key,clean(product[key],1600)]));
         const info=Object.fromEntries(infoKeys.map(key=>[key,clean(product[key],600)]));
-        const sections=kit?kit.normalizeList(product.sections,product.blocks):[];
+        const sections=(kit?kit.normalizeList(product.sections,product.blocks):[]).map(x=>legacyStyle&&x.bg==='none'?{...x,bg:'auto'}:x);
         const opt1=clean(product.opt1,20),opt1Values=clean(product.opt1Values,300),opt2=clean(product.opt2,20),opt2Values=clean(product.opt2Values,300);
         const price=integer(product.price,100000000),listPrice=integer(product.listPrice,100000000);
         return {id:productId,name:clean(product.name,100),category:clean(product.category,60),
@@ -365,7 +387,7 @@
         '<b><span class="sr">판매가 </span>'+won(p.price)+'</b>'+(p.soldOut?' <span class="sold">품절</span>':'')+'</p>';
     }
     const card=(p,lazy=true)=>'<article class="card'+(p.soldOut?' is-sold':'')+'"><a href="#p/'+esc(p.id)+'" data-product>'+
-      '<div class="card-media">'+image(p.image,p.name,lazy)+(rate(p)&&!p.soldOut?'<span class="tag">'+rate(p)+'%</span>':'')+'</div>'+
+      '<div class="card-media">'+image(p.image,p.name,lazy)+(rate(p)&&!p.soldOut?'<span class="tag">'+rate(p)+'%</span>':'')+(p.soldOut?'':eventBadge(p))+'</div>'+
       '<div class="card-body">'+(p.category?'<small>'+esc(p.category)+'</small>':'')+'<h3>'+esc(p.name)+'</h3>'+price(p)+
       (p.benefit?'<p class="benefit">'+esc(p.benefit)+'</p>':'')+'</div></a></article>';
     const grid=(list,cls='')=>list.length?'<div class="grid '+cls+'">'+list.map(p=>card(p)).join('')+'</div>':'<p class="empty">등록된 상품이 없습니다.</p>';
@@ -693,15 +715,17 @@
     const sxContext={esc,preview:inPreview,src:x=>x,cta:label=>selected&&!selected.soldOut?btn('buy',esc(label),' data-id="'+esc(selected.id)+'"'):''};
     const legacyOf=p=>(p.sections||[]).filter(s=>s.type==='free'&&s.v==='auto'&&(s.title||s.text||s.image));
     const hasFlow=p=>(p.sections||[]).some(s=>kit&&(kit.hasContent(s)||inPreview));
+    const styleClass=config.detailStyle&&config.detailStyle!=='basic'?'sxs sxs-'+config.detailStyle:'sxs-basic';
     function flow(p,legacy){
       let out=hfReview(p).replace('class="need"','class="need hf-top"'),run=[];
+      const list=kit?kit.arrange(p.sections||[],config.detailStyle):p.sections||[];
       const flush=()=>{if(run.length){out+=legacy(run);run=[];}};
-      (p.sections||[]).forEach((s,i)=>{
+      list.forEach((s,i)=>{
         if(s.type==='free'&&s.v==='auto'){if(s.title||s.text||s.image)run.push(s);return;}
         flush();if(kit)out+=kit.render(s,sxContext,i);
       });
       flush();
-      return out;
+      return '<div class="'+styleClass+'">'+out+'</div>';
     }
     const blockImage=(b,p,i)=>b.image?image(b.image,b.title||p.name+' 상세 사진 '+(i+1)):'';
     const blockCopy=(b,level='h2')=>(b.title?'<'+level+'>'+esc(b.title)+'</'+level+'>':'')+(b.text?paragraphs(b.text):'');
@@ -752,6 +776,10 @@
       return (details[config.detailTemplate]||details['basic-a'])(p)+fixedBuy(p);
     }
     const pageKit=typeof StudioPageKit==='function'?StudioPageKit():null;
+    const promoKit=typeof StudioPromoKit==='function'?StudioPromoKit():null;
+    // Live events with a generated key visual: the strip banner and the product badges come from them.
+    const liveEvents=()=>promoKit&&config.pages&&Array.isArray(config.pages.events)?config.pages.events.filter(e=>e.title&&e.promo&&promoKit.has(e.promo)&&(!e.start||e.start<=today)&&(!e.end||e.end>=today)):[];
+    const eventBadge=p=>{const e=liveEvents().find(x=>x.promo.badge&&x.products.includes(p.id));return e?promoKit.badge(e,esc):'';};
     const shopKit=typeof StudioShopKit==='function'?StudioShopKit():null;
     const memberKit=typeof StudioMemberKit==='function'?StudioMemberKit():null;
     const infoKit=typeof StudioInfoKit==='function'?StudioInfoKit():null;
@@ -844,7 +872,11 @@
       if(product){recent=[product.id,...recent.filter(x=>x!==product.id)].slice(0,20);store.set('-recent',JSON.stringify(recent));}
       if(!product&&T!=='subscribe')buyMode='once';
       if(modal.open)modal.close();
-      const ribbon=config.promotion?'<button type="button" class="ribbon" data-action="promo">'+esc(config.promotion)+'</button>':'';
+      // Strip banner (mall-design-expert 20 §7): one message, closable for the day, never a load-time popup.
+      const stripEvent=liveEvents().find(e=>e.promo.strip);
+      const stripText=stripEvent?promoKit.stripText(stripEvent):config.promotion;
+      const ribbon=stripText&&!promoHidden?'<div class="pv-strip" role="region" aria-label="행사 안내">'+(stripEvent&&pageOn('event')?'<a href="#pg/event/'+esc(stripEvent.id)+'">'+esc(stripText)+'</a>':
+        '<button type="button" class="pv-strip-t" data-action="promo">'+esc(stripText)+'</button>')+'<button type="button" data-action="hide-strip" aria-label="띠 배너 닫기">×</button></div>':'';
       root.innerHTML='<a class="skip" href="#main">본문으로 이동</a>'+ribbon+header()+
         '<main id="main" tabindex="-1" class="'+(product?'is-detail':page?'is-page':'is-home')+'">'+(product?detail(product):page?page.html:homes[T]())+'</main>'+footer()+
         (T==='local'?'':'<button type="button" class="chat" data-action="chat" aria-label="고객 상담 안내">'+icon('chat')+'</button>');
@@ -853,6 +885,7 @@
       if(page)pageKit.mount(d.getElementById('main'),{say,shipping:source=>open('배송 · 교환 안내','<p>'+esc(config.shipping||'배송과 교환 안내를 준비 중입니다.').replace(/\n/g,'<br>')+'</p>',source)});
       if(page&&memberKit)memberKit.mount(d.getElementById('main'),memberHelpers);
       if(page&&infoKit)infoKit.mount(d.getElementById('main'));
+      if(product&&typeof StudioSectionKit==='function')StudioSectionKit().motion(d.getElementById('main'));
       const deep=target==='pg/profile/addrs'&&d.getElementById('mb-addr-h');
       const anchor=deep||['products','story','visit','about','plan','picks','buy','essay-products'].includes(target)&&d.getElementById(target);
       if(anchor)anchor.scrollIntoView();
@@ -927,7 +960,7 @@
       open('상품 비교','<div class="compare-wrap"><table class="compare"><thead><tr><th scope="col"><span class="sr">항목</span></th>'+list.map(p=>'<th scope="col"><a href="#p/'+esc(p.id)+'">'+esc(p.name)+'</a></th>').join('')+'</tr></thead><tbody>'+
         rows.map(([label,fn])=>'<tr><th scope="row">'+label+'</th>'+list.map(p=>'<td>'+fn(p)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>',source);
     }
-    const promo=source=>open('이벤트 안내','<p>'+esc(config.promotion)+'</p>'+btn('hide-promo','오늘 하루 보지 않기'),source);
+    const promo=source=>{const e=liveEvents().find(x=>x.promo.strip);open('이벤트 안내','<p>'+esc(e?promoKit.stripText(e):config.promotion)+'</p>'+(e&&e.summary?'<p>'+esc(e.summary)+'</p>':'')+btn('hide-promo','오늘 하루 보지 않기'),source);};
     function add(p,n,source,quick){
       if(!p||p.soldOut)return;
       if(quick&&optionsOf(p).length){go('#p/'+p.id);say(obj(optionsOf(p).map(o=>o.name).join(', '))+' 고른 뒤 담아 주세요.');return;}
@@ -996,6 +1029,7 @@
       if(action==='chat')open('고객 상담','<p>'+esc(config.shipping||'상담 채널과 운영시간을 준비 중입니다.')+'</p>',trigger);
       if(action==='promo')promo(trigger);
       if(action==='hide-promo'){store.set('-promo',new Date().toDateString());modal.close();}
+      if(action==='hide-strip'){store.set('-promo',new Date().toDateString());promoHidden=true;trigger.closest('.pv-strip')?.remove();d.querySelector('.skip')?.focus?.();}
       if(action==='cart'){if(pageOn('cart'))go('#pg/cart');else cartView(trigger);}
       if(action==='remove'){const k=trigger.dataset.id,keys=Object.keys(cart),i=keys.indexOf(k);delete cart[k];unpicked.delete(k);saveCart();
         if(onCart()){const next=keys[i+1]||keys[i-1];rerender(next?'[data-action="remove"][data-id="'+sel(next)+'"]':'');say('장바구니에서 뺐습니다.');}else cartView(trigger);}
@@ -1068,7 +1102,6 @@
       d.querySelector('[data-sx="'+event.data.sx+'"]')?.scrollIntoView({block:'start'});
     });
     render();
-    if(config.promotion&&!inPreview&&!promoHidden&&!location.hash)promo(root.querySelector('.ribbon'));
   }
 
   const css=`
@@ -1172,7 +1205,7 @@ main>section,.land-main>section,.pdp-body>section{margin-top:clamp(48px,7vw,96px
 .choice input,.plan input[type=radio]{accent-color:var(--accent);width:18px;height:18px}
 .field{display:grid;gap:6px;font-weight:600;margin-top:8px}
 .field select{min-height:48px;border:1px solid var(--ink);border-radius:var(--rMd);background:var(--surface);padding:8px 12px;font-weight:400}
-.pdp-body{max-width:820px}
+.pdp-body{max-width:820px;margin-inline:auto}
 .is-detail .sx{max-width:880px;margin-inline:auto}
 .is-detail>.sx:first-of-type,.pdp+.sx{margin-top:clamp(56px,8vw,104px)}
 /* Detail layouts. Shared: related products and in-page sections under the sticky tabs. */
@@ -1366,7 +1399,7 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
 
 /* 6. Lookbook: a varied photo grid, captions only. */
 .look-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:24px;align-items:end;margin-top:clamp(24px,4vw,48px)}
-.t-lookbook .look-intro h1{font-size:calc(clamp(2rem,4.5vw,3.75rem)*var(--titleScale));font-style:italic;font-weight:400}
+.t-lookbook .look-intro h1{font-size:calc(clamp(2rem,4.5vw,3.75rem)*var(--titleScale));font-weight:600;letter-spacing:-.025em}
 .look-intro p{color:var(--muted);max-width:40ch}
 .look-head{grid-template-columns:auto 1fr auto}
 .look-head .wordmark{text-align:left;letter-spacing:.24em;text-transform:uppercase}
@@ -1600,9 +1633,9 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
       '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+(shopKit?shopKit.css:'')+(memberKit?memberKit.css:'')+(infoKit?infoKit.css:'')+'</style></head>'+
       '<body class="t-'+data.template+'"><div id="storefront"></div><p id="shop-status" role="status" aria-live="polite"></p>'+
       '<dialog id="shop-dialog" aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button type="button" class="close" data-action="close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="dialog-body"></div></dialog>'+
-      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+(memberKitSource?'var StudioMemberKit='+memberKitSource.toString()+';':'')+(infoKitSource?'var StudioInfoKit='+infoKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
+      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(promoKitSource?'var StudioPromoKit='+promoKitSource.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+(memberKitSource?'var StudioMemberKit='+memberKitSource.toString()+';':'')+(infoKitSource?'var StudioInfoKit='+infoKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
   }
-  const api={infoFor,healthCheck,isHf,hfNotDrug,hfImported,normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,member:memberKit,info:infoKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
+  const api={infoFor,healthCheck,isHf,hfNotDrug,hfImported,normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,member:memberKit,info:infoKit,templates,detailTemplates,detailStyles,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.StorefrontStudio=api;
 })(globalThis);

@@ -43,7 +43,7 @@
       const current=t.id===source?.template;
       const recommended=kind.templates.includes(t.id);
       return '<button type="button" data-template="'+t.id+'"'+(current?' aria-current="true"':'')+'>'+
-        '<img src="templates/'+t.id+'.jpg" width="560" height="405" alt="">'+
+        '<img src="templates/'+t.id+'.jpg?v=20261215l" width="560" height="405" alt="">'+
         '<strong>'+t.name+(current?' <span>사용 중</span>':recommended?' <span class="pick">'+esc(kind.label)+' 추천</span>':'')+'</strong><em>'+t.use+'</em><small>'+t.description+'</small></button>';
     }).join('');
     byId('industry-help').textContent=kind.label+' 업종은 '+kind.templates.map(templateName).join(', ')+' 템플릿을 먼저 권합니다. 상품 입력 칸과 상품 정보 고시가 '+kind.label+'에 맞춰집니다.';

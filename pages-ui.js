@@ -46,6 +46,47 @@
   }
   const section=(id,title,hash,body)=>'<details class="pg-group" id="pg-sec-'+id+'" data-pg-group="'+id+'" data-pg-page="'+esc(hash)+'"'+(open.has(id)?' open':'')+'><summary>'+esc(title)+'</summary>'+body+'</details>';
 
+  const pk=typeof StudioPromoKit==='function'?StudioPromoKit():null;
+  // Promotion fields (mall-design-expert 20): purpose → key visual pattern, one hero number, conditions, stacking.
+  function checksHtml(project,ev){
+    const wording=window.StudioRules?StudioRules.check(project,api.industries).filter(f=>f.target&&f.target.event===ev.id).map(f=>f.label+' "'+f.words.join(', ')+'" — '+f.category):[];
+    const hasImage=!!ev.image||ev.products.some(id=>project.products.find(x=>x.id===id&&x.image));
+    const list=pk.check(ev,localDay(),{hasImage,wording});
+    return '<div class="pv-checks" aria-live="polite"><strong>3초 점검</strong>'+(list.length?'<ul>'+list.map(c=>'<li class="is-'+c.level+'">'+esc(c.text)+'</li>').join('')+'</ul>':'<p>통과 — 무엇을 · 얼마나 · 언제까지가 한 화면에 보입니다.</p>')+'</div>';
+  }
+  let bannerTimer=0;
+  function drawBanners(){
+    clearTimeout(bannerTimer);
+    bannerTimer=setTimeout(()=>{
+      const project=active(),ev=eventOf(project);
+      if(!ev||!window.StudioPromoBanner)return;
+      editor.querySelectorAll('[data-pv-banner]').forEach(c=>StudioPromoBanner.draw(c,project,ev,c.dataset.pvBanner,true));
+    },180);
+  }
+  function promoEditor(project,ev,base){
+    drawBanners();
+    const p=ev.promo,b=base+'.promo',day=localDay();
+    const looks=Object.fromEntries(Object.entries(pk.LOOKS).map(([k,v])=>[k,v.name+' — '+v.hint]));
+    const purposes=Object.fromEntries(Object.entries(pk.PURPOSES).map(([k,v])=>[k,v.name]));
+    const checks=checksHtml(project,ev);
+    return '<fieldset class="pv-edit"><legend>프로모션 키비주얼 · 배너</legend><p class="hint">혜택 숫자 하나를 주인공으로 두고, 조건은 바로 아래 한 줄로 붙입니다. 사진 없이도 배너가 자동으로 그려집니다.</p>'+
+      '<div class="field-row">'+sel(b+'.purpose','행사 목적',p.purpose,purposes)+sel(b+'.look','키비주얼 형태',p.look,looks)+'</div>'+
+      '<div class="field-row">'+inp(b+'.kicker','행사명 (작은 글씨)',p.kicker,{max:30,placeholder:'예) 연말 감사제'})+inp(b+'.badge','상품 썸네일 배지',p.badge,{max:10,placeholder:'예) 연말특가',help:'대상 상품 사진에 자동으로 붙습니다.'})+'</div>'+
+      '<div class="field-row">'+inp(b+'.hero','주인공 숫자',p.hero,{max:16,placeholder:'예) 30% · 9,900원 · 1+1'})+inp(b+'.heroLabel','숫자 옆 설명',p.heroLabel,{max:20,placeholder:'예) 할인 · 쿠폰'})+'</div>'+
+      inp(b+'.headline','헤드라인 (18자 이내)',p.headline,{max:40,placeholder:'예) 올해 마지막 혜택'})+
+      '<div class="field-row">'+inp(b+'.min','최소 금액 조건',p.min,{max:30,placeholder:'예) 3만원 이상'})+inp(b+'.limit','수량 · 선착순',p.limit,{max:30,placeholder:'예) 선착순 300명'})+'</div>'+
+      '<div class="field-row">'+sel(b+'.stack','혜택 중복 적용',p.stack,{'':'정하지 않음',yes:'중복 적용 가능 (+)',no:'중복 적용 불가 (또는)'})+
+        inp(b+'.cta','버튼 문구 (동사형)',p.cta,{max:14,placeholder:pk.PURPOSES[p.purpose].cta})+'</div>'+
+      '<label class="field pv-color" for="'+fid(b+'.color')+'">키 컬러<span><input type="color" id="'+fid(b+'.color')+'" data-pg="'+b+'.color" value="'+esc(p.color||'#111111')+'">'+
+        (p.color?'<button type="button" class="mini" data-pg-act="promo-color-reset">브랜드 강조색 쓰기</button>':'<small>비우면 브랜드 강조색을 씁니다.</small>')+'</span></label>'+
+      rows(p.benefits,b+'.benefits','혜택 구성',pk.LIMIT.benefits,(x,path)=>'<div class="field-row">'+inp(path+'.t','이름',x.t,{max:12,placeholder:'예) 쿠폰'})+inp(path+'.v','값',x.v,{max:16,placeholder:'예) 15%'})+'</div>')+
+      inp(b+'.final','최종 혜택 문구',p.final,{max:60,placeholder:'예) 최대 35% 할인',help:'중복 적용이 안 되면 합산 금액을 적지 마세요.'})+
+      rows(p.days,b+'.days','날짜별 혜택 (달력)',pk.LIMIT.days,(x,path)=>'<div class="field-row">'+inp(path+'.d','날짜',x.d,{type:'date'})+inp(path+'.t','혜택',x.t,{max:24,placeholder:'예) 전 상품 무료배송'})+'</div>')+
+      '<div class="pg-ons pv-opts">'+chk(b+'.strip','띠 배너로 알리기 (상단 한 줄, 닫기 가능)',p.strip)+chk(b+'.countdown','마감 카운트다운 (종료 1~2일 전에만 표시)',p.countdown)+
+        chk(b+'.layout','간단 구성 (키비주얼 · 혜택 · 상품 · 유의사항만)',p.layout==='compact')+'</div>'+checks+
+      (window.StudioPromoBanner&&pk.has(p)?'<div class="pv-banners"><strong>메인 배너 이미지</strong><p class="hint">카페24 메인 배너용 PNG입니다. 납품 탭의 공용 페이지 ZIP에 함께 들어갑니다. 빨간 점선 밖은 스킨에 따라 잘릴 수 있어 글자를 넣지 않았습니다.</p>'+
+        '<div class="pv-banner-row">'+StudioPromoBanner.SIZES.map(z=>'<figure><canvas data-pv-banner="'+z.key+'" width="'+z.w+'" height="'+z.h+'" role="img" aria-label="'+esc(z.label)+' 미리보기 '+z.w+'×'+z.h+'"></canvas><figcaption>'+esc(z.label)+' · '+z.w+'×'+z.h+'</figcaption></figure>').join('')+'</div></div>':'')+'</fieldset>';
+  }
   function render(project){
     const P=pagesOf(project),day=localDay();
     const names=Object.fromEntries(project.products.filter(p=>p.name.trim()).map(p=>[p.id,p.name]));
@@ -65,6 +106,7 @@
     const base='events.'+ei;
     const evBody=ev?'<div class="pg-ev-edit">'+inp(base+'.title','<span>이벤트 제목 <em class="sx-req">필수</em></span>',ev.title,{max:80})+
       '<div class="field-row">'+inp(base+'.start','시작일',ev.start,{type:'date'})+inp(base+'.end','종료일',ev.end,{type:'date',help:'비우면 "상시"로 표시합니다. 종료일이 지나면 종료 탭으로 옮겨집니다.'})+'</div>'+
+      (pk&&ev.promo?promoEditor(project,ev,base):'')+
       img(base+'.image','배너 사진 (가로형 권장)',ev.image)+
       inp(base+'.summary','한 줄 소개',ev.summary,{area:true,max:300,rows:2})+
       '<div class="field-row">'+inp(base+'.target','대상',ev.target,{max:120,placeholder:'예) 전 회원, 첫 구매 고객'})+inp(base+'.coupon','쿠폰 버튼 문구',ev.coupon,{max:30,placeholder:'예) 15% 쿠폰 받기',help:'비우면 버튼이 없습니다.'})+'</div>'+
@@ -179,9 +221,10 @@
     const el=event.target,path=el.dataset.pg;
     if(!path||tab!=='pages')return;
     const project=active(),P=pagesOf(project);
-    set(P,path,el.type==='checkbox'?el.checked:el.value);
-    const rerender=path==='review.app';
+    set(P,path,path.endsWith('.promo.layout')?(el.checked?'compact':'full'):el.type==='checkbox'?el.checked:el.value);
+    const rerender=path==='review.app'||/\.promo\.(purpose|look|stack|color)$/.test(path);
     changed(project,rerender?'#'+fid(path):null,rerender);
+    if(!rerender&&pk&&/^events\.\d+\./.test(path)){const ev=eventOf(project),box=editor.querySelector('.pv-checks');if(ev&&ev.promo&&box)box.outerHTML=checksHtml(project,ev);if(/\.promo\./.test(path)||/\.(title|start|end)$/.test(path))drawBanners();}
   });
   editor.addEventListener('change',async event=>{
     const el=event.target;
@@ -227,10 +270,11 @@
     }
     const act=button.dataset.pgAct;
     if(!act)return;
+    if(act==='promo-color-reset'){const ev=eventOf(project);if(ev&&ev.promo){ev.promo.color='';changed(project,'#'+fid('events.'+P.events.indexOf(ev)+'.promo.color'));}return;}
     if(act==='add-event'){
       if(P.events.length>=kit.LIMIT.events)return;
       const id='ev'+Date.now().toString(36);
-      P.events.push({id,title:'',start:localDay(),end:'',image:'',summary:'',target:'',benefit:'',coupon:'',howto:'',caution:'',products:[],sections:[]});
+      P.events.push({id,title:'',start:localDay(),end:'',image:'',summary:'',target:'',benefit:'',coupon:'',howto:'',caution:'',products:[],sections:[],promo:pk?pk.normalize({},{clean:(v,n)=>String(v||'').slice(0,n),day:v=>v||''}):null});
       eventId=id;route='#pg/event/'+id;
       changed(project,'#'+fid('events.'+(P.events.length-1)+'.title'));renderPreview();return;
     }
@@ -260,6 +304,12 @@
     const list=get(P,path);
     if(!Array.isArray(list))return;
     const i=Number(button.dataset.pgI);
+    if(act==='add'&&/\.promo\.(benefits|days)$/.test(path)){
+      const days=path.endsWith('days');
+      if(list.length>=(days?pk.LIMIT.days:pk.LIMIT.benefits))return;
+      list.push(days?{d:'',t:''}:{t:'',v:''});
+      changed(project,'#'+fid(path+'.'+(list.length-1)+(days?'.d':'.t')));return;
+    }
     if(act==='add'){
       const max={'benefits.tiers':kit.LIMIT.tiers,'benefits.coupons':kit.LIMIT.coupons,'review.items':kit.LIMIT.reviews,notices:kit.LIMIT.notices,faqs:kit.LIMIT.faqs,'shop.best':kit.LIMIT.best}[path];
       if(list.length>=max)return;

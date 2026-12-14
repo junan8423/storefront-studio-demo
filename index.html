@@ -4,25 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,"><title>Storefront Studio · 쇼핑몰 제작</title>
-<link rel="stylesheet" href="studio.css?v=20261215b">
+<link rel="stylesheet" href="studio.css?v=20261215l">
 </head>
 <body>
 <a class="skip" href="#workspace">제작 화면으로 이동</a>
-<header class="top">
-  <a class="brand" href="./index.html"><span class="mark" aria-hidden="true">S</span><span>Storefront Studio<small>쇼핑몰 제작 데모</small></span></a>
-  <div class="top-actions"><input id="import-file" type="file" accept=".json,application/json"><label class="button quiet" for="import-file">프로젝트 가져오기</label><button type="button" class="button quiet" id="backup-all">전체 백업</button><button type="button" class="button" id="new-project">＋ 새 프로젝트</button></div>
-</header>
 <div class="layout">
   <aside class="rail" aria-labelledby="project-list-title">
-    <div class="rail-head"><h2 id="project-list-title">프로젝트</h2><span id="project-count"></span></div>
+    <a class="brand" href="./index.html"><span class="mark" aria-hidden="true">S</span><span>Storefront Studio<small>쇼핑몰 제작</small></span></a>
+    <div class="rail-head"><h2 id="project-list-title">프로젝트 <span id="project-count"></span></h2><button type="button" class="button sm" id="new-project">＋ 새 프로젝트</button></div>
     <nav id="projects" aria-label="프로젝트 목록"></nav>
-    <div class="rail-bottom" id="ops-status" role="status"><span class="local-icon" aria-hidden="true"></span> 이 브라우저에만 저장</div>
+    <div class="rail-foot">
+      <div class="top-actions"><input id="import-file" type="file" accept=".json,application/json"><label class="button quiet" for="import-file">프로젝트 가져오기</label><button type="button" class="button quiet" id="backup-all">전체 백업</button></div>
+      <div class="rail-bottom" id="ops-status" role="status"><span class="local-icon" aria-hidden="true"></span> 이 브라우저에만 저장</div>
+    </div>
   </aside>
   <main id="workspace" tabindex="-1">
     <header class="work-head">
-      <div><p class="context">제작 워크스페이스</p><h1 id="project-title">프로젝트를 불러오는 중</h1><p id="project-meta"></p></div>
+      <div><h1 id="project-title">프로젝트를 불러오는 중</h1><p id="project-meta"></p></div>
       <div class="actions"><button type="button" class="button" id="export-project">프로젝트 JSON</button><button type="button" class="button primary" id="export-html">HTML 다운로드</button></div>
     </header>
+    <div class="strip" id="status-strip" hidden></div>
     <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
     <nav class="switch" aria-label="작업 화면"><a href="#edit">편집하기</a><a href="#view">미리보기 ↓</a></nav>
     <div class="work-grid">
@@ -162,7 +163,7 @@
 </dialog>
 <dialog id="details" aria-labelledby="details-title">
   <header class="gallery-head">
-    <div><h2 id="details-title">상세 템플릿 선택</h2><p>상품 상세 화면의 구성을 고릅니다. 모든 상품에 같이 적용되고, 구매 영역·옵션·상품 정보 고시는 그대로 남습니다.</p></div>
+    <div><h2 id="details-title">상세 템플릿 선택</h2><p>상품 상세 화면의 구성과 디자인 스타일을 고릅니다. 모든 상품에 같이 적용되고, 구매 영역·옵션·상품 정보 고시는 그대로 남습니다.</p></div>
     <button type="button" class="button" id="close-details" aria-label="상세 템플릿 선택 닫기">닫기</button>
   </header>
   <section class="detail-pick">
@@ -180,28 +181,30 @@
     </div>
   </section>
 </dialog>
-<script src="sections.js?v=20261215b"></script>
-<script src="pages.js?v=20261215b"></script>
-<script src="shop.js?v=20261215b"></script>
-<script src="member.js?v=20261215b"></script>
-<script src="info.js?v=20261215b"></script>
-<script src="engine.js?v=20261215b"></script>
-<script src="sample.js?v=20261215b"></script>
-<script src="rules.js?v=20261215b"></script>
-<script src="design.js?v=20261215b"></script>
-<script src="studio.js?v=20261215b"></script>
-<script src="gallery.js?v=20261215b"></script>
-<script src="cafe24.js?v=20261215b"></script>
-<script src="review.js?v=20261215b"></script>
-<script src="report.js?v=20261215b"></script>
-<script src="detail.js?v=20261215b"></script>
-<script src="ai.js?v=20261215b"></script>
-<script src="ops.js?v=20261215b"></script>
-<script src="feedback.js?v=20261215b"></script>
-<script src="csv.js?v=20261215b"></script>
-<script src="ads.js?v=20261215b"></script>
-<script src="sections-ui.js?v=20261215b"></script>
-<script src="longimage.js?v=20261215b"></script>
-<script src="pages-ui.js?v=20261215b"></script>
+<script src="sections.js?v=20261215l"></script>
+<script src="promo.js?v=20261215l"></script>
+<script src="pages.js?v=20261215l"></script>
+<script src="shop.js?v=20261215l"></script>
+<script src="member.js?v=20261215l"></script>
+<script src="info.js?v=20261215l"></script>
+<script src="engine.js?v=20261215l"></script>
+<script src="sample.js?v=20261215l"></script>
+<script src="rules.js?v=20261215l"></script>
+<script src="design.js?v=20261215l"></script>
+<script src="studio.js?v=20261215l"></script>
+<script src="gallery.js?v=20261215l"></script>
+<script src="cafe24.js?v=20261215l"></script>
+<script src="review.js?v=20261215l"></script>
+<script src="report.js?v=20261215l"></script>
+<script src="detail.js?v=20261215l"></script>
+<script src="ai.js?v=20261215l"></script>
+<script src="ops.js?v=20261215l"></script>
+<script src="feedback.js?v=20261215l"></script>
+<script src="csv.js?v=20261215l"></script>
+<script src="ads.js?v=20261215l"></script>
+<script src="promo-banner.js?v=20261215l"></script>
+<script src="sections-ui.js?v=20261215l"></script>
+<script src="longimage.js?v=20261215l"></script>
+<script src="pages-ui.js?v=20261215l"></script>
 </body>
 </html>

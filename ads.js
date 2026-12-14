@@ -516,5 +516,5 @@
       if(status)status.textContent='만들지 못했습니다: '+(error?.message||'알 수 없는 오류');
     }finally{if(button.id==='ad-png'||button.id==='ad-package')button.disabled=false;}
   });
-  window.StudioAds={render,mounted:p=>{if(productOf(p))schedule(p);},landingHtml,links,cafeB,packageFiles,sizes,SAFE};
+  window.StudioAds={loadFonts,loadImage,wrap,render,mounted:p=>{if(productOf(p))schedule(p);},landingHtml,links,cafeB,packageFiles,sizes,SAFE};
 })();

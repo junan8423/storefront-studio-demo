@@ -4,7 +4,7 @@ function renderCafe24(project){
     '<p>반응형 메인 영역과 스타일, 이미지, 등록 웹폰트, 적용 안내를 ZIP으로 저장합니다. 기존 스킨의 편집용 소스입니다.</p>'+
     field('cafeSequence','메인 진열 번호',project.cafeSequence,{type:'number',max:99999})+
     '<p class="hint">관리자에서 사용할 메인 진열 모듈 번호를 확인하세요. 상품·가격·품절은 카페24 데이터를 사용합니다. 상세·주문은 기존 스킨을 유지합니다.</p>'+
-    '<p class="hint">홈 레이아웃을 카페24용으로 조정합니다. 시안의 필터·정렬·비교 기능과 이벤트 팝업은 제외됩니다.</p>'+
+    '<p class="hint">홈 레이아웃을 카페24용으로 조정합니다. 시안의 필터·정렬·비교 기능과 상단 띠 배너는 제외됩니다. 띠 배너는 스킨의 상단 배너 영역에 넣습니다.</p>'+
     '<button type="button" class="button" id="export-cafe">카페24 메인 ZIP 다운로드</button>'+
     '<p id="cafe-status" role="status"></p></section>'+
     '<section class="cafe-panel" aria-labelledby="cafe-detail-title"><h3 id="cafe-detail-title">카페24 상품 상세 설명</h3>'+
@@ -154,7 +154,7 @@ ${p.brand} · ${template.name} · product_listmain_${p.cafeSequence}
 1. 현재 스킨을 백업하고 HTML 편집이 가능한 복사본에서 작업하세요. 기존 레이아웃 지시문, 헤더와 푸터를 유지하세요.
 2. ${files.length?'압축을 풀고 '+dir+' 안의 파일을 카페24에서 /'+dir+' 경로로 업로드하세요. 경로가 다르면 main-section.html에서 주소를 교체하세요. 동일 경로의 기존 파일을 확인하세요.':'별도 업로드할 이미지나 폰트가 없습니다.'}
 3. 디자인 관리 → 디자인 편집 → 메인(index.html)에서 교체할 영역에 main-section.html 소스를 한 번 삽입하세요. 기존 진열 모듈과 중복되지 않게 하세요. 편집기가 style 블록을 제한하면 해당 CSS를 스킨의 메인 CSS에 옮기세요.
-4. 관리자에서 메인 진열 번호 ${p.cafeSequence}의 상품과 표시 설정을 확인하세요. 상품은 카페24에 별도 등록합니다. 상품 정보와 가격 표시는 기존 스킨의 모듈 변수, 통화, 할인, 회원 설정에 맞게 검증하세요. 시안의 검색 필터, 가격 정렬, 비교 선택기, 사용법 펼치기, 팝업은 포함되지 않습니다. 기존 상품 상세와 장바구니, 주문 기능을 사용합니다.
+4. 관리자에서 메인 진열 번호 ${p.cafeSequence}의 상품과 표시 설정을 확인하세요. 상품은 카페24에 별도 등록합니다. 상품 정보와 가격 표시는 기존 스킨의 모듈 변수, 통화, 할인, 회원 설정에 맞게 검증하세요. 시안의 검색 필터, 가격 정렬, 비교 선택기, 사용법 펼치기, 상단 띠 배너는 포함되지 않습니다(띠 배너는 스킨의 상단 배너 영역에 넣습니다). 기존 상품 상세와 장바구니, 주문 기능을 사용합니다.
 5. PC와 모바일을 한 반응형 스킨으로 운영하려면 모바일 전용 디자인 사용 여부와 viewport 설정을 확인하세요. 별도 모바일 스킨 사용 시 해당 스킨도 따로 검수하세요.
 6. 대표 디자인으로 전환하기 전 이미지, 폰트, 상품 진열, 품절, 가격, 상세 링크와 구매 흐름을 PC와 모바일에서 확인하세요. 웹폰트는 허가된 범위에서만 배포하세요.
 https://support.cafe24.com/hc/ko/articles/8433929854489
@@ -166,7 +166,19 @@ https://support.cafe24.com/hc/ko/articles/8469945418137
 // Product description fragments for the Cafe24 product editor. Following the delivery rule, each product
 // gets its own HTML fragment and every product shares one common CSS file registered once in the skin.
 // The sections come from sections.js, so the fragment matches the dashboard preview.
+// Split a selector list on top-level commas only: ':where(h2,h3)' stays one selector.
+function splitSelectors(head){
+  const parts=[];let depth=0,from=0;
+  for(let k=0;k<head.length;k++){
+    const c=head[k];
+    if(c==='('||c==='[')depth++;else if(c===')'||c===']')depth--;
+    else if(c===','&&depth===0){parts.push(head.slice(from,k));from=k+1;}
+  }
+  parts.push(head.slice(from));
+  return parts;
+}
 function scopeCss(css,prefix){
+  css=css.replace(/\/\*[\s\S]*?\*\//g,''); // comments would hide @media and break selector splitting
   let out='',depth=0,i=0;
   while(i<css.length){
     const open=css.indexOf('{',i),close=css.indexOf('}',i);
@@ -175,11 +187,15 @@ function scopeCss(css,prefix){
     const head=css.slice(i,open);
     if(/^\s*@/.test(head))out+=head+'{';
     else if(depth>0&&/^\s*(?:from|to|\d+%)/.test(head))out+=head+'{';
-    else out+=head.split(',').map(sel=>{const t=sel.trim();return t?sel.replace(t,prefix+' '+t):sel;}).join(',')+'{';
+    else out+=splitSelectors(head).map(sel=>{const t=sel.trim();return t?sel.replace(t,prefix+' '+t):sel;}).join(',')+'{';
     if(/^\s*@/.test(head))depth++;else depth++;
     i=open+1;
   }
   return out;
+}
+// Class list of the description wrapper: layout plus detail style.
+function detailClass(p){
+  return 'sf-detail sf-'+p.detailTemplate+(p.detailStyle&&p.detailStyle!=='basic'?' sxs sxs-'+p.detailStyle:'');
 }
 function detailCommonCss(p){
   const t=api.tokens(p),kit=api.sections;
@@ -188,7 +204,8 @@ function detailCommonCss(p){
   return '/* Storefront Studio · 상품 상세 공통 CSS · '+p.brand.replace(/[<>*]/g,'')+'\n   스킨에 한 번만 등록합니다. 상품마다 붙여 넣는 HTML은 이 파일의 클래스를 씁니다. */\n'+
     '.sf-detail{'+vars+'max-width:860px;margin:0 auto;padding:24px 16px 56px;color:var(--ink);background:var(--page);font:16px/1.7 var(--body);text-align:left;word-break:keep-all;overflow-wrap:anywhere}\n'+
     '.sf-detail *,.sf-detail *::before,.sf-detail *::after{box-sizing:border-box}\n.sf-detail>.sx:first-child{margin-top:0}\n.sf-detail .sf-review{margin:0 0 24px;color:var(--muted);font-size:14px}\n.sf-detail .sf-lead{margin:0 0 32px;text-align:center;font:var(--headingWeight) 24px/1.45 var(--heading)}\n'+
-    scopeCss(kit.css,'.sf-detail');
+    // Style rules are written for a wrapper (.sxs-mix .sx); here the wrapper is .sf-detail itself.
+    scopeCss(kit.css,'.sf-detail').replace(/\.sf-detail \.sxs\b/g,'.sf-detail.sxs');
 }
 // The product description as a list of sections: free blocks take the detail template's arrangement, then the
 // product's info texts follow. Shared by the Cafe24 description export and the long-image export.
@@ -210,7 +227,7 @@ function detailList(p,product){
     list.push(key==='faq'?{type:'faq',v:'a',title:label,items:faqItems(product[key])}:{type:'text',v:'b',title:label,text:product[key]});
   }
   if(product.sizeGuide)list.push({type:'text',v:'b',title:api.infoLabels.sizeGuide,text:product.sizeGuide});
-  return list;
+  return api.sections.arrange(list.map(s=>api.sections.normalize(s)),p.detailStyle);
 }
 function cafeDetailFiles(project){
   const p=api.normalize(project),kit=api.sections;
@@ -234,7 +251,7 @@ function cafeDetailFiles(project){
     if(api.isHf(p.industry,product)&&product.reviewNo&&body.length)body.unshift('<p class="sf-review">건강기능식품 표시 · 광고 심의필 · 심의번호 '+safe(product.reviewNo)+'</p>');
     const missing=product.sections.map((s,i)=>[i,kit.missing(s)]).filter(([,m])=>m.length);
     const html='<!-- Storefront Studio product description: '+safe(product.name)+' -->\n<!-- 공통 CSS(detail/common.css)를 스킨에 먼저 등록해야 모양이 나옵니다. -->\n'+
-      '<div class="sf-detail sf-'+layout+'">\n'+body.join('\n')+'\n</div>\n';
+      '<div class="'+detailClass(p)+'">\n'+body.join('\n')+'\n</div>\n';
     pages.push([slug,product.name,body.length,missing]);
     docs.push(['detail/'+slug+'.html',html]);
   });
@@ -279,6 +296,10 @@ ${p.brand} · ${template.name}
    편집기가 동영상(iframe)을 지우면 동영상 섹션은 영상 주소 대신 사진으로 바꿔 내보내세요.
    가격, 옵션, 구매 버튼, 상품 정보 고시, 배송·교환 안내는 이 파일에 넣지 않았습니다. 카페24 상품 정보와 공통 정보 설정을 씁니다.
    서체는 스킨 서체를 따릅니다. 스킨에 브랜드 서체가 없으면 기본 서체로 보입니다.
+5. 그래픽 움직임 (선택)
+   막대 · 게이지 · 도장 같은 그래픽은 스크립트 없이도 완성된 모습으로 보입니다.
+   화면에 들어올 때 한 번 움직이게 하려면 detail/motion.js 내용을 상품 상세 화면(스킨의 상품 상세 HTML) 맨 아래에 <script> 태그로 넣습니다.
+   상세 설명 HTML 입력란에는 넣지 마세요. 편집기가 스크립트를 지울 수 있습니다. 넣지 않아도 내용은 같습니다.
 
 ${health.length?`건강기능식품
    상품 정보 고시 값은 detail/health-notice.txt를 보고 카페24 상품정보제공고시에 입력합니다.
@@ -289,7 +310,8 @@ ${pages.map(([slug,name,count,missing])=>'- detail/'+slug+'.html · '+name+' · 
   (missing.length?'\n  납품 전 확인: '+missing.map(([i,m])=>(i+1)+'번 '+m.join(', ')).join(' / '):'')+
   (()=>{const h=health.find(x=>x.name===name);return h&&(h.review||h.missing.length)?'\n  법정 표시 확인: '+[h.review?'광고 심의번호 없음':'',h.missing.length?'빈 칸 '+h.missing.join(', '):''].filter(Boolean).join(' · '):'';})()).join('\n')}
 `;
-  return [['README.txt','\ufeff'+guide],['detail/common.css',detailCommonCss(p)],...docs,...files];
+  const motion='/* Storefront Studio · 상세 그래픽 움직임 (선택). 없으면 그래픽은 완성된 모습으로 보입니다. */\n('+api.sections.motion.toString()+')(document.querySelector(\'.sf-detail\')||document);\n';
+  return [['README.txt','\ufeff'+guide],['detail/common.css',detailCommonCss(p)],['detail/motion.js',motion],...docs,...files];
 }
 // Shared store pages (events, benefits, FAQ, customer center) for Cafe24, following the delivery rule:
 // one common CSS registered once plus a per-page guide. Board pages (notices, reviews, inquiries) stay on
@@ -532,6 +554,13 @@ ${M.pay.bank?'- 무통장 입금 계좌: '+(M.bankInfo||'(비어 있음)')+' / �
     return '';
   };
   const replaceName=k=>couponName(k)||({notice:'공지사항 게시판 주소',inquiry:'1:1 문의 게시판 주소',qna:'상품 Q&A 게시판 주소',products:'대상 상품 목록(분류나 기획전 진열) 주소'})[k]||k;
+  // Promotion banners and the strip banner (mall-design-expert 20 §7–8).
+  const promoEvents=events.filter(e=>e.promo&&api.pages.promo&&api.pages.promo.has(e.promo));
+  const promoGuide=promoEvents.length?'   - 이벤트 메인 배너: banners 폴더의 PNG를 디자인 → 배너 관리(또는 스킨의 메인 배너 영역)에 올리고 링크를 이벤트 화면 주소로 겁니다. 모바일 1024×1024, PC 1920×650입니다.\n'+
+    '     스킨마다 배너를 자르는 비율이 달라 글자는 가운데 60~70% 안에만 넣었습니다. 올린 뒤 PC·모바일에서 잘림을 꼭 확인하세요.\n'+
+    '   - 첫 화면 자동 팝업은 쓰지 않습니다. 알릴 내용은 상단 띠 배너 한 줄로 올리고 닫기 버튼을 둡니다.\n'+
+    promoEvents.filter(e=>e.promo.strip).map(e=>'     띠 배너 문구: "'+api.pages.promo.stripText(e)+'" → 링크 '+href('event/'+e.id)).join('\n')+
+    (promoEvents.some(e=>e.promo.badge)?'\n   - 상품 배지: 대상 상품에 아이콘(상품 → 상품 아이콘 관리)으로 '+[...new Set(promoEvents.map(e=>e.promo.badge).filter(Boolean))].map(b=>'"'+b+'"').join(', ')+' 표시를 붙이고 행사가 끝나면 뗍니다.':''):'';
   const guide=`카페24 공용 페이지 적용 안내
 ${p.brand}
 
@@ -557,7 +586,7 @@ ${placeholders.map(x=>'   - '+x+' → '+replaceName(x.slice(9))).join('\n')||'  
    - 회원 등급: 쇼핑몰 설정 → 고객 설정 → 회원 정책 설정 → 회원 등급 관리. 혜택 모음 화면의 등급 이름·조건·혜택과 같게 맞춥니다.
    - 적립금: 적립 비율과 사용 조건을 관리자 적립금 설정에서 정하고 혜택 모음의 안내 문구와 맞춥니다. (메뉴 위치는 관리자에서 "적립금"으로 검색해 확인)
    - 고객센터 정보: 쇼핑몰 기본 정보의 고객센터 연락처·운영 시간을 고객센터 화면과 같게 맞춥니다. (메뉴 위치는 관리자에서 "고객센터"로 검색해 확인)
-   - 공지사항·FAQ·후기·1:1 문의·상품 Q&A: 카페24 기본 게시판을 씁니다. 게시판 → 게시판 관리에서 사용 여부를 정하고 "글쓰기"로 boards 폴더의 글을 올립니다. 공지 고정은 게시판 관리의 "공지글"로 지정합니다.
+${promoGuide?promoGuide+'\n':''}   - 공지사항·FAQ·후기·1:1 문의·상품 Q&A: 카페24 기본 게시판을 씁니다. 게시판 → 게시판 관리에서 사용 여부를 정하고 "글쓰기"로 boards 폴더의 글을 올립니다. 공지 고정은 게시판 관리의 "공지글"로 지정합니다.
 6. 쇼핑 화면${shopOn.length?' ('+shopOn.map(id=>({shop:'상품 목록',search:'검색',best:'베스트',new:'신상품',cart:'장바구니',wish:'관심상품'})[id]).join(', ')+')':''}
    ${shopOn.length?'카페24 기본 화면을 씁니다. shop/shop-guide.txt의 설정 값을 카페24에 맞추고, 디자인 사양은 스킨 작업 때 기준으로 씁니다.':'쓰지 않습니다.'}
 7. 브랜드·이용 안내·약관${infoOn.length?' ('+infoOn.length+'개)':''}
@@ -579,13 +608,17 @@ ${checks.map(x=>'- '+x).join('\n')||'- 없음'}
 `;
   return [['README.txt','\ufeff'+guide],['pages/common.css',pagesCommonCss(p)],...docs,...text.map(([f,t])=>[f,'\ufeff'+t]),...files];
 }
-document.addEventListener('click',event=>{
+document.addEventListener('click',async event=>{
   if(event.target.id!=='export-cafe-pages')return;
   const status=byId('cafe-pages-status'),p=active();
   status.className='cafe-error';
   if(!p.brand.trim()){status.textContent='브랜드 탭에 브랜드명을 입력한 후 다시 시도하세요.';return;}
   try{
-    download(packFiles(cafePageFiles(p)),'cafe24-pages.zip','application/zip');
+    const list=cafePageFiles(p);
+    // Event banner PNGs are drawn on a canvas, so they join the ZIP after the text files.
+    if(window.StudioPromoBanner){status.className='';status.textContent='배너 이미지를 그리는 중입니다…';
+      list.push(...await StudioPromoBanner.files(p,'banners/'));}
+    download(packFiles(list),'cafe24-pages.zip','application/zip');
     status.className='';status.textContent='ZIP을 생성했습니다. README.txt에서 화면 추가와 링크 바꾸기 순서를 확인하세요.';
   }catch{status.textContent='ZIP 생성에 실패했습니다. 페이지 탭의 사진을 확인한 후 다시 시도하세요.';}
 });

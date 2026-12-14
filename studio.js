@@ -18,7 +18,7 @@ function loadSample(industry){
   if(window.StudioSamples?.[industry])return Promise.resolve(window.StudioSamples[industry]);
   sampleRequests[industry]??=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='samples/'+industry+'.js?v=20261215b';
+    script.src='samples/'+industry+'.js?v=20261215l';
     script.onload=()=>window.StudioSamples?.[industry]?resolve(window.StudioSamples[industry]):reject(new Error('sample missing'));
     script.onerror=()=>{delete sampleRequests[industry];script.remove();reject(new Error('sample failed'));};
     document.head.append(script);
@@ -116,11 +116,22 @@ function renderSidebar(){
 function renderHeader(){
   const project=active();
   byId('template-name').textContent=api.templates.find(item=>item.id===project.template).name;
-  byId('detail-name').textContent=api.detailTemplates.find(item=>item.id===project.detailTemplate).name;
+  byId('detail-name').textContent=api.detailTemplates.find(item=>item.id===project.detailTemplate).name+' · '+(api.detailStyles.find(item=>item.id===project.detailStyle)||api.detailStyles[0]).name;
   byId('project-title').textContent=title(project);
   const itemCount=project.products.filter(product=>product.name?.trim()).length;
   byId('project-meta').textContent=[project.client,stages[project.stage],'상품 '+itemCount+'개',project.estimate?'견적 '+won(project.estimate):''].filter(Boolean).join(' · ');
   byId('preview-label').textContent=(project.brand||'내 스토어')+' · 쇼핑몰 미리보기';
+  renderStrip(project);
+}
+// Attention strip under the title: the next design step and how many checks still need a look (design.js helpers).
+function renderStrip(project){
+  const strip=byId('status-strip');
+  if(!strip||typeof flow!=='function'||typeof findings!=='function'){if(strip)strip.hidden=true;return;}
+  const steps=flow(project),next=steps.find(step=>!step[2]),open=findings(project).length;
+  strip.hidden=false;
+  strip.innerHTML='<p class="strip-lead">'+(next?'<span>다음 할 일 <b>'+esc(next[0])+'</b></span>':'<span><b>디자인 단계 완료</b></span>')+
+    '<span class="sep" aria-hidden="true">·</span><span>'+(open?'확인 필요 <b>'+open+'건</b>':'확인 필요 없음')+'</span></p>'+
+    '<button type="button" class="strip-go" data-tab="audit">검수 보기</button>';
 }
 function fitPreview(){
   const stage=frame.parentElement;
@@ -201,7 +212,7 @@ function renderBrand(project){
     '<details><summary>브랜드 이야기와 이벤트</summary>'+
     field('story','브랜드 이야기',project.story,{area:true,max:2200})+
     assetField('storyImage','브랜드 이야기 이미지',project.storyImage)+
-    field('promotion','이벤트 팝업 문구',project.promotion,{area:true,max:400,placeholder:'비워두면 팝업이 열리지 않습니다.'})+'</details>'+
+    field('promotion','상단 띠 배너 문구',project.promotion,{area:true,max:400,placeholder:'한 줄로 짧게. 예) 첫 구매 15% 쿠폰 · 12.31까지',help:'첫 화면 팝업 대신 상단 한 줄로 보이고, 고객이 닫으면 그날은 다시 뜨지 않습니다. 페이지 탭 이벤트의 "띠 배너로 알리기"를 켜면 그 문구가 우선입니다.'})+'</details>'+
     renderTemplateFields(project);
 }
 // Health functional food: product type, the label check, and hints for the notice fields.
@@ -264,7 +275,7 @@ function renderHandoff(project){
 }
 function renderEditor(){
   const project=active();
-  document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
+  document.querySelectorAll('.tabs [data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
   byId('tip').textContent=tips[tab];
   editor.innerHTML=({brief:renderBrief,brand:renderBrand,catalog:renderCatalog,pages:p=>window.StudioPagesUI?StudioPagesUI.render(p):'',design:renderDesign,audit:renderAudit,handoff:renderHandoff,
     ads:p=>window.StudioAds?StudioAds.render(p):''})[tab](project);

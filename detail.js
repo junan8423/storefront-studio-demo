@@ -3,7 +3,7 @@
 (()=>{
   if(!api)return;
   const dialog=byId('details'),options=byId('detail-options'),frame=byId('detail-frame'),apply=byId('apply-detail');
-  let choice='',width=390;
+  let choice='',styleChoice='',width=390;
   // Small schematic of each layout, drawn with spans so it needs no image files.
   const sketch={
     'basic-a':'<i class="m"></i><i class="b"></i><i class="t w"></i><i class="t"></i>',
@@ -27,15 +27,21 @@
         '<input type="radio" name="detail-template" value="'+t.id+'"'+(t.id===choice?' checked':'')+'>'+
         '<span class="sketch sk-'+t.id+'" aria-hidden="true">'+sketch[t.id]+'</span>'+
         '<span><strong>'+esc(t.name)+(rec[0]===t.id?' <span class="pick">'+esc(api.industries[project.industry].label)+' 추천</span>':'')+
-        (t.id===project.detailTemplate?' <span class="now">사용 중</span>':'')+'</strong><small>'+esc(t.description)+'</small></span></label>').join('')+'</fieldset>').join('');
+        (t.id===project.detailTemplate?' <span class="now">사용 중</span>':'')+'</strong><small>'+esc(t.description)+'</small></span></label>').join('')+'</fieldset>').join('')+
+      '<fieldset class="style-pick"><legend>디자인 스타일</legend>'+api.detailStyles.map(t=>'<label class="detail-option is-style">'+
+        '<input type="radio" name="detail-style" value="'+t.id+'"'+(t.id===styleChoice?' checked':'')+'>'+
+        '<span class="sketch st-'+t.id+'" aria-hidden="true"><i></i><i></i><i></i></span>'+
+        '<span><strong>'+esc(t.name)+(api.industries[project.industry].style===t.id?' <span class="pick">'+esc(api.industries[project.industry].label)+' 추천</span>':'')+
+        (t.id===project.detailStyle?' <span class="now">사용 중</span>':'')+'</strong><small>'+esc(t.description)+'</small></span></label>').join('')+'</fieldset>';
   }
   function update(){
     const project=active(),product=productFor(project);
     const t=api.detailTemplates.find(x=>x.id===choice);
-    frame.srcdoc=product?api.build({...project,detailTemplate:choice},{route:'#p/'+product.id}):api.build({...project,detailTemplate:choice});
+    const look={...project,detailTemplate:choice,detailStyle:styleChoice};
+    frame.srcdoc=product?api.build(look,{route:'#p/'+product.id}):api.build(look);
     const blocks=product?(product.sections||[]).length:0;
     byId('detail-source').textContent=product?product.name+' 상품으로 미리 봅니다. '+(blocks?'상세 섹션 '+blocks+'개가 들어 있습니다. 템플릿은 맨 위 구매 영역과 "템플릿 따름" 자유 블록의 배치를 바꿉니다.':'상세 섹션이 없어 빈자리 안내가 보입니다. 상품 탭에서 섹션을 추가하세요.'):'상품을 먼저 등록하세요.';
-    const same=choice===project.detailTemplate;
+    const same=choice===project.detailTemplate&&styleChoice===project.detailStyle;
     apply.disabled=same;
     apply.textContent=same?'현재 적용 중':'프로젝트에 적용';
     fit();
@@ -49,7 +55,7 @@
   }
   byId('change-detail').addEventListener('click',()=>{
     if(!active())return;
-    choice=active().detailTemplate;
+    choice=active().detailTemplate;styleChoice=active().detailStyle||'basic';
     width=innerWidth>=1100?1440:390;
     render();
     dialog.showModal();
@@ -57,21 +63,23 @@
     options.querySelector(':checked')?.focus({preventScroll:true});
   });
   options.addEventListener('change',event=>{
-    if(event.target.name!=='detail-template')return;
-    choice=event.target.value;update();
+    if(event.target.name==='detail-template')choice=event.target.value;
+    else if(event.target.name==='detail-style')styleChoice=event.target.value;
+    else return;
+    update();
   });
   dialog.querySelectorAll('[data-detail-try]').forEach(b=>b.addEventListener('click',()=>{width=+b.dataset.detailTry;fit();}));
   new ResizeObserver(fit).observe(frame.parentElement);
   byId('close-details').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',()=>{frame.srcdoc='';byId('change-detail').focus({preventScroll:true});});
   apply.addEventListener('click',()=>{
-    const project=active(),t=api.detailTemplates.find(x=>x.id===choice);
-    project.detailTemplate=choice;
-    log(project,'상세 템플릿을 '+t.name+'(으)로 변경');
+    const project=active(),t=api.detailTemplates.find(x=>x.id===choice),st=api.detailStyles.find(x=>x.id===styleChoice);
+    project.detailTemplate=choice;project.detailStyle=styleChoice;
+    log(project,'상세 템플릿을 '+t.name+' · '+st.name+'(으)로 변경');
     dialog.close();
     if(tab!=='catalog'){tab='catalog';}
     renderEditor();refreshRecord(project);renderHeader();
     clearTimeout(previewTimer);renderPreview();
-    report('상세 템플릿을 '+t.name+'(으)로 바꿨습니다. 상품 탭에서 상세 섹션을 채우세요.');
+    report('상세 템플릿을 '+t.name+', 디자인 스타일을 '+st.name+'(으)로 바꿨습니다.');
   });
 })();
