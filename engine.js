@@ -5,6 +5,8 @@
   const kit=sectionKit?sectionKit():null;
   const pageKitSource=typeof root.StudioPageKit==='function'?root.StudioPageKit:typeof require==='function'?require('./pages.js'):null;
   const pageKit=pageKitSource?pageKitSource():null;
+  const shopKitSource=typeof root.StudioShopKit==='function'?root.StudioShopKit:typeof require==='function'?require('./shop.js'):null;
+  const shopKit=shopKitSource?shopKitSource():null;
   // Colour roles: page (bg), surface, wash (surface-muted), ink (text), muted, line (border), accent (primary).
   // Derived in tokens(): onAccent, accentHover, focus, danger, success.
   const palettes = {
@@ -274,6 +276,10 @@
       const saved=JSON.parse(store.get('')||'{}');
       for(const [k,n] of Object.entries(saved)){const p=find(String(k).split('::')[0]);if(p&&!p.soldOut&&Number.isInteger(n)&&n>0&&n<=99)cart[k]=n;}
     }catch{}
+    // Wishlist, recently viewed and recent search words stay on this device (demo); Cafe24 keeps them per member.
+    const listOf=(name,max)=>{try{const v=JSON.parse(store.get(name)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,max):[];}catch{return [];}};
+    let wish=listOf('-wish',60).filter(id=>find(id)),recent=listOf('-recent',20).filter(id=>find(id)),shopQuery='';
+    const unpicked=new Set();
     promoHidden=store.get('-promo')===new Date().toDateString();
     couponTaken=store.get('-coupon')==='1';
     const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -665,17 +671,41 @@
       return (details[config.detailTemplate]||details['basic-a'])(p)+fixedBuy(p);
     }
     const pageKit=typeof StudioPageKit==='function'?StudioPageKit():null;
+    const shopKit=typeof StudioShopKit==='function'?StudioShopKit():null;
+    const current=()=>(inPreview?previewRoute:location.hash).slice(1);
+    const onCart=()=>current()==='pg/cart';
     const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
     const pageOn=id=>pageKit&&config.pages&&config.pages.on&&config.pages.on[id];
     function pageView(route){
       if(!pageKit||!config.pages||!config.pages.on)return null;
-      return pageKit.render(route,{esc,need,inPreview,today,image,card,kit,data:config.pages,brand:config.brand,products:items,phone:config.phone,hours:config.hours});
+      return pageKit.render(route,{esc,need,inPreview,today,image,card,kit,data:config.pages,brand:config.brand,products:items,phone:config.phone,hours:config.hours})||
+        (shopKit?shopKit.render(route,{esc,need,inPreview,today,image,card,price,won,data:config.pages,products:items,wish,recent,query:shopQuery,
+          cart:Object.entries(cart),picked:Object.keys(cart).filter(k=>!unpicked.has(k)),productOf,optionText}):null);
+    }
+    // Re-renders the current page in place (cart and wishlist edits) and puts focus back where it was.
+    function rerender(selector){
+      const y=window.scrollY;
+      render(false);
+      window.scrollTo(0,y);
+      const el=selector&&d.querySelector(selector);
+      if(el&&!el.disabled)el.focus({preventScroll:true});else d.getElementById('main').focus({preventScroll:true});
+    }
+    const sel=value=>CSS.escape(String(value));
+    function toggleWish(id,trigger){
+      const p=find(id);if(!p)return;
+      const had=wish.includes(id);
+      wish=had?wish.filter(x=>x!==id):[id,...wish].slice(0,60);
+      store.set('-wish',JSON.stringify(wish));
+      if(current()==='pg/wish'){rerender('[data-action="wish"][data-id="'+sel(id)+'"]');if(!d.activeElement||d.activeElement===d.getElementById('main'))d.querySelector('#sh-tabbtn-wish')?.focus();}
+      else d.querySelectorAll('[data-action="wish"][data-id="'+sel(id)+'"]').forEach(b=>b.setAttribute('aria-pressed',String(!had)));
+      say(had?'관심상품에서 뺐습니다. '+p.name:'관심상품에 담았습니다. '+p.name);
     }
     function render(focusMain=false){
       const target=(inPreview?previewRoute:location.hash).slice(1);
       const product=target.startsWith('p/')?find(target.slice(2)):null;
       const page=!product&&target.startsWith('pg/')?pageView(target.slice(3)):null;
       selected=product;qty=1;chosen=[];
+      if(product){recent=[product.id,...recent.filter(x=>x!==product.id)].slice(0,20);store.set('-recent',JSON.stringify(recent));}
       if(!product&&T!=='subscribe')buyMode='once';
       if(modal.open)modal.close();
       const ribbon=config.promotion?'<button type="button" class="ribbon" data-action="promo">'+esc(config.promotion)+'</button>':'';
@@ -683,6 +713,7 @@
         '<main id="main" tabindex="-1" class="'+(product?'is-detail':page?'is-page':'is-home')+'">'+(product?detail(product):page?page.html:homes[T]())+'</main>'+footer()+
         (T==='local'?'':'<button type="button" class="chat" data-action="chat" aria-label="고객 상담 안내">'+icon('chat')+'</button>');
       d.title=(product?product.name+' · ':page?page.title+' · ':'')+config.brand;
+      if(page&&shopKit)shopKit.mount(d.getElementById('main'),{recentQ:list=>{if(Array.isArray(list)){store.set('-q',JSON.stringify(list.slice(0,10)));return list;}return listOf('-q',10);},setQuery:q=>{shopQuery=q;}});
       if(page)pageKit.mount(d.getElementById('main'),{say,shipping:source=>open('배송 · 교환 안내','<p>'+esc(config.shipping||'배송과 교환 안내를 준비 중입니다.').replace(/\n/g,'<br>')+'</p>',source)});
       const anchor=['products','story','visit','about','plan','picks','buy','essay-products'].includes(target)&&d.getElementById(target);
       if(anchor)anchor.scrollIntoView();
@@ -723,6 +754,7 @@
     }).join('')+'</ul>';
     function cartView(source){
       const entries=Object.entries(cart);
+      if(entries.length&&pageOn('cart')){open('장바구니에 담았습니다',lines(entries)+'<div class="dialog-actions"><a class="btn" href="#pg/cart">장바구니 보기</a>'+btn('close','계속 쇼핑하기').replace('class="btn"','class="btn ghost"')+'</div>',source);return;}
       open('장바구니',entries.length?lines(entries)+'<ul class="cart-edit">'+entries.map(([id])=>'<li><button type="button" data-action="remove" data-id="'+esc(id)+'">'+esc(productOf(id).name+(optionText(id)?' ('+optionText(id)+')':''))+' 빼기</button></li>').join('')+'</ul>'+btn('checkout','주문서 보기'):
         '<p>장바구니가 비어 있습니다.</p><a class="btn" href="#products">상품 보러 가기</a>',source);
     }
@@ -809,15 +841,23 @@
       const action=trigger.dataset.action;
       const target=productOf(trigger.dataset.id||'')||selected;
       if(action==='close')modal.close();
-      if(action==='menu')open('전체 메뉴','<nav class="shop-menu" aria-label="전체 메뉴"><a href="#">홈</a><a href="#products">전체 상품</a>'+(config.story?'<a href="#story">브랜드 이야기</a>':'')+
+      if(action==='menu')open('전체 메뉴','<nav class="shop-menu" aria-label="전체 메뉴"><a href="#">홈</a><a href="'+(pageOn('shop')?'#pg/shop':'#products')+'">전체 상품</a>'+
+        [['best','베스트'],['new','신상품'],['wish','관심상품']].filter(([id])=>pageOn(id)).map(([id,name])=>'<a href="#pg/'+id+'">'+name+'</a>').join('')+(config.story?'<a href="#story">브랜드 이야기</a>':'')+
         pageLinks().map(([href,name])=>'<a href="'+href+'">'+esc(name)+'</a>').join('')+(pageOn('cs')?'':btn('chat','고객센터'))+'</nav>',trigger);
       if(action==='search'){open('상품 검색','<label for="shop-search">상품명 또는 유형</label><input id="shop-search" type="search" autocomplete="off"><div class="search-results" aria-live="polite"></div>',trigger);search('');}
       if(action==='account')open('마이페이지','<p>회원 로그인과 주문 조회는 운영 연동 후 제공됩니다.</p>',trigger);
       if(action==='chat')open('고객 상담','<p>'+esc(config.shipping||'상담 채널과 운영시간을 준비 중입니다.')+'</p>',trigger);
       if(action==='promo')promo(trigger);
       if(action==='hide-promo'){store.set('-promo',new Date().toDateString());modal.close();}
-      if(action==='cart')cartView(trigger);
-      if(action==='remove'){delete cart[trigger.dataset.id];saveCart();cartView(trigger);}
+      if(action==='cart'){if(pageOn('cart'))go('#pg/cart');else cartView(trigger);}
+      if(action==='remove'){const k=trigger.dataset.id,keys=Object.keys(cart),i=keys.indexOf(k);delete cart[k];unpicked.delete(k);saveCart();
+        if(onCart()){const next=keys[i+1]||keys[i-1];rerender(next?'[data-action="remove"][data-id="'+sel(next)+'"]':'');say('장바구니에서 뺐습니다.');}else cartView(trigger);}
+      if(action==='cart-qty'&&cart[trigger.dataset.id]){const k=trigger.dataset.id,step=Number(trigger.dataset.delta);cart[k]=Math.max(1,Math.min(99,cart[k]+step));saveCart();
+        rerender('[data-action="cart-qty"][data-id="'+sel(k)+'"][data-delta="'+step+'"]');}
+      if(action==='cart-del'){const gone=Object.keys(cart).filter(k=>!unpicked.has(k));if(!gone.length)return;gone.forEach(k=>{delete cart[k];});unpicked.clear();saveCart();rerender('[data-cart-all]');say('선택한 상품 '+gone.length+'개를 뺐습니다.');}
+      if(action==='checkout-picked'){const list=Object.entries(cart).filter(([k])=>!unpicked.has(k));if(list.length)begin(list,trigger);}
+      if(action==='wish')toggleWish(trigger.dataset.id,trigger);
+      if(action==='recent-clear'){recent=[];store.set('-recent','[]');rerender('#sh-tabbtn-recent');}
       if(action==='reset'){query='';category='';const q=d.getElementById('mall-q');if(q){q.value='';q.focus();}
         d.querySelectorAll('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category==='0')));refreshList();}
       if(action==='coupon'&&!couponTaken){couponTaken=true;store.set('-coupon','1');trigger.textContent='받은 쿠폰';trigger.setAttribute('aria-disabled','true');say('쿠폰을 받았습니다. 주문서에서 적용됩니다.');}
@@ -838,6 +878,7 @@
     d.addEventListener('submit',event=>{
       if(!event.target.matches('[data-search]'))return;
       event.preventDefault();
+      if(pageOn('search')){shopQuery=query.trim();go('#pg/search');return;}
       if(selected){go('#');}
       d.getElementById('products')?.scrollIntoView();
     });
@@ -848,6 +889,8 @@
     });
     d.addEventListener('change',event=>{
       const el=event.target;
+      if(el.matches('[data-cart-pick]')){if(el.checked)unpicked.delete(el.dataset.cartPick);else unpicked.add(el.dataset.cartPick);rerender('[data-cart-pick="'+sel(el.dataset.cartPick)+'"]');return;}
+      if(el.matches('[data-cart-all]')){if(el.checked)unpicked.clear();else Object.keys(cart).forEach(k=>unpicked.add(k));rerender('[data-cart-all]');return;}
       if(el.matches('[data-sort]')){sort=el.value;refreshList();d.querySelector('[data-sort]').focus();return;}
       if(el.matches('[data-compare]')){
         compare=el.checked?[...compare,el.dataset.compare].slice(0,3):compare.filter(x=>x!==el.dataset.compare);
@@ -867,6 +910,7 @@
     });
     modal.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&event.target.type==='search'){event.preventDefault();modal.close();}
+      if(event.key==='Enter'&&event.target.id==='shop-search'&&pageOn('search')){event.preventDefault();shopQuery=event.target.value.trim().slice(0,60);go('#pg/search');}
     });
     modal.addEventListener('click',event=>{if(event.target===modal)modal.close();});
     modal.addEventListener('close',()=>{if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;});
@@ -1077,6 +1121,8 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
 .lines a{text-decoration:underline;text-underline-offset:3px}
 .lines strong{white-space:nowrap}
 .cart-edit li{display:inline-block;margin-right:8px}
+.dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.dialog-actions .btn{width:100%}
 .cart-edit button{min-height:44px;border:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:0 4px}
 .dialog-body .sum{display:flex;justify-content:space-between;font-size:1.125rem}
 .shop-menu{display:grid}
@@ -1387,12 +1433,12 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
     return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
       '<meta name="theme-color" content="'+t.page+'">'+
       (data.introduction?'<meta name="description" content="'+String(data.introduction).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';').replace(/\s+/g,' ').slice(0,150)+'">':'')+
-      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+'</style></head>'+
+      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+(shopKit?shopKit.css:'')+'</style></head>'+
       '<body class="t-'+data.template+'"><div id="storefront"></div><p id="shop-status" role="status" aria-live="polite"></p>'+
       '<dialog id="shop-dialog" aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button type="button" class="close" data-action="close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="dialog-body"></div></dialog>'+
-      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
+      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
   }
-  const api={normalize,build,tokens,sections:kit,pages:pageKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
+  const api={normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.StorefrontStudio=api;
 })(globalThis);

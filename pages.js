@@ -11,11 +11,18 @@ function StudioPageKit(){
     {id:'notice',name:'공지사항',group:'cs',desc:'배송, 운영, 정책 변경 소식을 알려 드립니다.'},
     {id:'faq',name:'자주 묻는 질문',group:'cs',desc:'궁금한 점을 검색하거나 분류에서 찾아보세요.'},
     {id:'inquiry',name:'1:1 문의',group:'cs',desc:'주문, 배송, 교환 문의를 남기면 운영 시간에 답변드립니다.'},
-    {id:'qna',name:'상품 Q&A',group:'cs',desc:'상품에 대해 궁금한 점을 묻고 답변을 확인합니다.'}
+    {id:'qna',name:'상품 Q&A',group:'cs',desc:'상품에 대해 궁금한 점을 묻고 답변을 확인합니다.'},
+    {id:'shop',name:'전체 상품',group:'shop',desc:'분류, 정렬, 필터로 상품을 찾습니다.'},
+    {id:'search',name:'검색',group:'shop',desc:'상품명이나 유형으로 찾습니다.'},
+    {id:'best',name:'베스트',group:'shop',desc:'운영자가 정한 기준의 순위입니다.'},
+    {id:'new',name:'신상품',group:'shop',desc:'입고일 순서로 새 상품을 보여 줍니다.'},
+    {id:'cart',name:'장바구니',group:'shop',desc:'담은 상품과 주문 예상 금액입니다.'},
+    {id:'wish',name:'관심상품',group:'shop',desc:'하트를 누른 상품과 최근 본 상품입니다.'}
   ];
+  const SORT_KEYS=['rec','new','low','high','review'];
   const byId=Object.fromEntries(PAGES.map(p=>[p.id,p]));
   const FAQ_CATS=['주문·결제','배송','교환·반품','회원·적립금','상품','기타'];
-  const LIMIT={events:12,notices:40,faqs:60,reviews:30,tiers:6,coupons:8};
+  const LIMIT={events:12,notices:40,faqs:60,reviews:30,tiers:6,coupons:8,best:24};
   const REVIEW_APPS={alpha:'알파리뷰',crema:'크리마 리뷰',vreview:'브이리뷰',other:'기타 리뷰 앱'};
   const STARTER_FAQ=[
     ['주문·결제','주문한 뒤 결제 수단을 바꿀 수 있나요?'],['주문·결제','무통장 입금은 언제까지 해야 하나요?'],
@@ -33,6 +40,10 @@ function StudioPageKit(){
     const key=(value,prefix,i)=>{let k=h.id(value)||prefix+(i+1);while(used.has(k))k=prefix+(i+1)+'-'+used.size;used.add(k);return k;};
     const on={};for(const p of PAGES)on[p.id]=s.on?.[p.id]!==false;
     const review=s.review&&typeof s.review==='object'?s.review:{};
+    const shop=s.shop&&typeof s.shop==='object'?s.shop:{};
+    const whole=(value,min,max,fallback)=>{const n=Number(value);return value!==''&&value!=null&&Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback;};
+    const arrivals={};
+    if(shop.arrivals&&typeof shop.arrivals==='object')for(const [k,v] of Object.entries(shop.arrivals))if(ids.has(k)&&h.day(v))arrivals[k]=h.day(v);
     return {
       on,
       cs:{phone:/^[0-9+\-() ]{0,20}$/.test(c(s.cs?.phone,20))?c(s.cs?.phone,20):'',hours:c(s.cs?.hours,300),email:/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(c(s.cs?.email,80))?c(s.cs.email,80):'',
@@ -47,7 +58,10 @@ function StudioPageKit(){
       review:{app:review.app===true,appName:Object.hasOwn(REVIEW_APPS,review.appName)?review.appName:'alpha',policy:c(review.policy,2000),
         items:list(review.items,LIMIT.reviews).map((x,i)=>({id:key(x.id,'rv',i),product:ids.has(x.product)?x.product:'',rating:Math.max(1,Math.min(5,Math.round(Number(x.rating))||5)),
           option:c(x.option,60),text:c(x.text,1000),author:c(x.author,20),date:h.day(x.date),image:h.photo(x.image),real:x.real===true}))},
-      inquiryCats:c(s.inquiryCats,120)||'주문·결제, 배송, 교환·반품, 상품, 기타'
+      inquiryCats:c(s.inquiryCats,120)||'주문·결제, 배송, 교환·반품, 상품, 기타',
+      shop:{best:Array.isArray(shop.best)?[...new Set(shop.best.filter(x=>ids.has(x)))].slice(0,LIMIT.best):[],bestNote:c(shop.bestNote,120),arrivals,
+        newDays:whole(shop.newDays,1,180,30),keywords:c(shop.keywords,200),sort:SORT_KEYS.includes(shop.sort)?shop.sort:'rec',
+        shipFee:whole(shop.shipFee,0,100000,0),freeOver:whole(shop.freeOver,0,10000000,0)}
     };
   }
   function status(e,today){
