@@ -419,7 +419,7 @@ function StudioPageKit(){
 .pg-coupons li{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;padding:16px;border:1px dashed var(--accent);border-radius:var(--rMd);background:var(--surface)}
 .pg-cp-amt{grid-row:span 2;display:grid;place-items:center;min-width:84px;min-height:84px;padding:8px;border-radius:var(--rSm);background:var(--wash);color:var(--accent);font-family:var(--heading);font-size:1.25rem;text-align:center}
 .pg-cp-body p{color:var(--muted);font-size:.875rem;margin-top:4px}
-.pg-coupons .pg-coupon{justify-self:start;min-height:40px;padding:8px 16px}
+.pg-coupons .pg-coupon{justify-self:start;min-height:44px;padding:8px 16px}
 .pg-note{margin-top:12px;padding:16px 20px;border-radius:var(--rMd);background:var(--wash);display:grid;gap:8px}
 .pg-policy{margin-top:4px}
 .pg-policy summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -441,7 +441,7 @@ function StudioPageKit(){
 .pg-strip img{width:100%;height:100%;object-fit:cover}
 .pg-filter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 8px}
 .pg-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
-.pg-chips button{all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:.9375rem;white-space:nowrap}
+.pg-chips button{all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:.9375rem;white-space:nowrap}
 .pg-chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page)}
 .pg-chips button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .pg-select select{min-height:44px;padding:0 36px 0 12px;border:1px solid var(--line);border-radius:var(--rSm);background:var(--surface);color:var(--ink);font:inherit}

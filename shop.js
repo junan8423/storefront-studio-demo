@@ -342,7 +342,7 @@ function StudioShopKit(){
 .sh-i{flex:none;width:1.25em;height:1.25em}
 .sh-cats{display:flex;gap:8px;overflow-x:auto;margin:0 0 8px;padding:4px 2px 12px;scrollbar-width:none}
 .sh-cats::-webkit-scrollbar{display:none}
-.sh-cats a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;font-size:.9375rem;background:var(--surface)}
+.sh-cats a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;font-size:.9375rem;background:var(--surface)}
 .sh-cats a[aria-current]{background:var(--ink);border-color:var(--ink);color:var(--page);font-weight:600}
 .sh-layout{display:grid;gap:24px}
 .sh-main{min-width:0}
@@ -410,7 +410,7 @@ function StudioShopKit(){
 .sh-recent .pg-sec-head .more{border:0;background:none;font-size:.875rem}
 .sh-recent-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 8px}
 .sh-recent-list li{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding-left:4px;background:var(--surface)}
-.sh-recent-list button:first-child{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 4px 0 8px;border:0;background:none;color:var(--ink)}
+.sh-recent-list button:first-child{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px 0 8px;border:0;background:none;color:var(--ink)}
 .sh-recent-list .sh-i{width:16px;height:16px;color:var(--muted)}
 .sh-recent-list .sh-x{width:36px;height:36px}
 .sh-terms .pg-chips{margin-top:0}
