@@ -158,7 +158,7 @@ function renderBlocks(project,product){
   const t=api.detailTemplates.find(item=>item.id===project.detailTemplate);
   return '<details open id="blocks"><summary>스토리 블록 · '+blocks.length+' / 8</summary>'+
     '<p class="hint">'+esc(t.name)+' 상세 템플릿에 나오는 사진, 소제목, 본문입니다. 권장 순서: '+esc(t.guide.join(' → '))+'. 후기나 순위처럼 근거가 필요한 내용은 확인된 것만 적으세요.</p>'+
-    '<div class="ai-entry"><button type="button" class="button" id="ai-open">AI 문구 초안</button><small>입력한 상품 정보로 소제목과 본문 초안을 만듭니다. 팀 접근 코드가 필요합니다.</small></div>'+
+    '<div class="ai-entry"><button type="button" class="button" id="ai-open">AI 문구 초안</button><small>상품 정보로 요청문을 만들어 Claude 대화창에서 초안을 받고, 답을 붙여 넣어 블록에 넣습니다.</small></div>'+
     blocks.map((b,i)=>'<fieldset class="block-item"><legend>블록 '+(i+1)+'</legend>'+
       field('block-'+i+'-title','소제목',b.title,{max:80,placeholder:t.guide[i]||''})+
       field('block-'+i+'-text','본문',b.text,{area:true,max:1200})+
