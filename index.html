@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,"><title>Storefront Studio · 쇼핑몰 제작</title>
-<link rel="stylesheet" href="studio.css?v=20261214d">
+<link rel="stylesheet" href="studio.css?v=20261214e">
 </head>
 <body>
 <a class="skip" href="#workspace">제작 화면으로 이동</a>
 <header class="top">
   <a class="brand" href="./index.html"><span class="mark" aria-hidden="true">S</span><span>Storefront Studio<small>쇼핑몰 제작 데모</small></span></a>
-  <div class="top-actions"><input id="import-file" type="file" accept=".json,application/json"><label class="button quiet" for="import-file">프로젝트 가져오기</label><button type="button" class="button" id="new-project">＋ 새 프로젝트</button></div>
+  <div class="top-actions"><input id="import-file" type="file" accept=".json,application/json"><label class="button quiet" for="import-file">프로젝트 가져오기</label><button type="button" class="button quiet" id="backup-all">전체 백업</button><button type="button" class="button" id="new-project">＋ 새 프로젝트</button></div>
 </header>
 <div class="layout">
   <aside class="rail" aria-labelledby="project-list-title">
     <div class="rail-head"><h2 id="project-list-title">프로젝트</h2><span id="project-count"></span></div>
     <nav id="projects" aria-label="프로젝트 목록"></nav>
-    <div class="rail-bottom"><span class="local-icon" aria-hidden="true"></span> 이 브라우저에만 저장</div>
+    <div class="rail-bottom" id="ops-status" role="status"><span class="local-icon" aria-hidden="true"></span> 이 브라우저에만 저장</div>
   </aside>
   <main id="workspace" tabindex="-1">
     <header class="work-head">
@@ -80,6 +80,19 @@
     <div class="try-stage"><iframe id="try-frame" title="선택한 홈 템플릿 체험" sandbox="allow-scripts"></iframe></div>
   </section>
 </dialog>
+<dialog id="csv-import" aria-labelledby="csv-title">
+  <header class="gallery-head">
+    <div><h2 id="csv-title">CSV에서 상품 불러오기</h2><p>카페24 관리자 → 상품 → 상품 엑셀 관리에서 내려받은 파일이나, 첫 줄이 열 이름인 CSV 파일을 고르세요.</p></div>
+    <button type="button" class="button" id="close-csv" aria-label="CSV에서 상품 불러오기 닫기">닫기</button>
+  </header>
+  <div class="csv-body-wrap">
+    <h3>1. 파일 고르기</h3>
+    <div class="actions"><button type="button" class="button primary" id="csv-pick">CSV 파일 고르기</button><input type="file" id="csv-file" accept=".csv,.txt,text/csv" hidden>
+      <input type="file" id="csv-photos" accept="image/jpeg,image/png,image/webp" multiple hidden></div>
+    <p id="csv-status" class="hint" role="status">엑셀(.xlsx) 파일은 엑셀에서 "다른 이름으로 저장 → CSV"로 저장한 뒤 고르세요. 한글이 깨진 파일(EUC-KR)도 읽습니다.</p>
+    <div id="csv-body"></div>
+  </div>
+</dialog>
 <dialog id="ai-draft" aria-labelledby="ai-title">
   <header class="gallery-head">
     <div><h2 id="ai-title">AI 문구 초안</h2><p id="ai-product"></p></div>
@@ -126,16 +139,19 @@
     </div>
   </section>
 </dialog>
-<script src="engine.js?v=20261214d"></script>
-<script src="sample.js?v=20261214d"></script>
-<script src="rules.js?v=20261214d"></script>
-<script src="design.js?v=20261214d"></script>
-<script src="studio.js?v=20261214d"></script>
-<script src="gallery.js?v=20261214d"></script>
-<script src="cafe24.js?v=20261214d"></script>
-<script src="review.js?v=20261214d"></script>
-<script src="report.js?v=20261214d"></script>
-<script src="detail.js?v=20261214d"></script>
-<script src="ai.js?v=20261214d"></script>
+<script src="engine.js?v=20261214e"></script>
+<script src="sample.js?v=20261214e"></script>
+<script src="rules.js?v=20261214e"></script>
+<script src="design.js?v=20261214e"></script>
+<script src="studio.js?v=20261214e"></script>
+<script src="gallery.js?v=20261214e"></script>
+<script src="cafe24.js?v=20261214e"></script>
+<script src="review.js?v=20261214e"></script>
+<script src="report.js?v=20261214e"></script>
+<script src="detail.js?v=20261214e"></script>
+<script src="ai.js?v=20261214e"></script>
+<script src="ops.js?v=20261214e"></script>
+<script src="feedback.js?v=20261214e"></script>
+<script src="csv.js?v=20261214e"></script>
 </body>
 </html>

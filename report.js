@@ -52,7 +52,8 @@ function reportHtml(input,audit){
     ['배송·교환 안내',d.shipping.filter(x=>x[1]).length+' / '+d.shipping.length+' 항목',d.shipping.every(x=>x[1])],
     ['상품 정보 고시',infoDone+' / '+d.info.length+' 상품 완료',infoDone===d.info.length],
     ['직접 검수',b.checks.filter(Boolean).length+' / '+reviewItems.length+' 항목',b.checks.every(Boolean)],
-    ['남은 [콘텐츠 필요]',d.needs.length?d.needs.length+'건':'없음',!d.needs.length]
+    ['남은 [콘텐츠 필요]',d.needs.length?d.needs.length+'건':'없음',!d.needs.length],
+    ...((input.feedback||[]).length?[['고객 의견 반영',input.feedback.filter(x=>x.done).length+' / '+input.feedback.length+'건 완료',input.feedback.every(x=>x.done)]]:[])
   ];
   return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>'+esc((p.brand||'스토어')+' 납품 품질 리포트 '+today())+'</title>'+
     (api.fonts.pretendard.href?'<link rel="stylesheet" href="'+esc(api.fonts.pretendard.href)+'">':'')+
