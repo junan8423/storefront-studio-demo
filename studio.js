@@ -18,7 +18,7 @@ function loadSample(industry){
   if(window.StudioSamples?.[industry])return Promise.resolve(window.StudioSamples[industry]);
   sampleRequests[industry]??=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='samples/'+industry+'.js?v=20261214c';
+    script.src='samples/'+industry+'.js?v=20261214d';
     script.onload=()=>window.StudioSamples?.[industry]?resolve(window.StudioSamples[industry]):reject(new Error('sample missing'));
     script.onerror=()=>{delete sampleRequests[industry];script.remove();reject(new Error('sample failed'));};
     document.head.append(script);
@@ -158,6 +158,7 @@ function renderBlocks(project,product){
   const t=api.detailTemplates.find(item=>item.id===project.detailTemplate);
   return '<details open id="blocks"><summary>스토리 블록 · '+blocks.length+' / 8</summary>'+
     '<p class="hint">'+esc(t.name)+' 상세 템플릿에 나오는 사진, 소제목, 본문입니다. 권장 순서: '+esc(t.guide.join(' → '))+'. 후기나 순위처럼 근거가 필요한 내용은 확인된 것만 적으세요.</p>'+
+    '<div class="ai-entry"><button type="button" class="button" id="ai-open">AI 문구 초안</button><small>상품 정보로 요청문을 만들어 Claude 대화창에서 초안을 받고, 답을 붙여 넣어 블록에 넣습니다.</small></div>'+
     blocks.map((b,i)=>'<fieldset class="block-item"><legend>블록 '+(i+1)+'</legend>'+
       field('block-'+i+'-title','소제목',b.title,{max:80,placeholder:t.guide[i]||''})+
       field('block-'+i+'-text','본문',b.text,{area:true,max:1200})+
@@ -200,7 +201,7 @@ function renderTemplateFields(project){
 }
 function renderBrand(project){
   const kind=kindOf(project);
-  return '<div class="field-row">'+selectField('industry','업종',project.industry,industryLabels)+
+  return wordingBox(project,'brand')+'<div class="field-row">'+selectField('industry','업종',project.industry,industryLabels)+
     '<p class="hint industry-hint">상품 입력 칸, 상품 정보 고시, 구매 옵션이 업종에 맞게 바뀝니다. 추천 템플릿: '+kind.templates.map(templateName).join(', ')+'</p></div>'+
     '<div class="field-row">'+field('brand','브랜드명',project.brand,{max:60})+
     selectField('theme','색상 팔레트',project.theme,themeOptions(project))+'</div>'+
@@ -220,7 +221,7 @@ function renderCatalog(project){
     Object.fromEntries(project.products.map((item,index)=>[item.id,item.name||'새 상품 '+(index+1)]))):'')+
     '<button type="button" class="button" id="new-product"'+(project.products.length>=40?' disabled':'')+'>＋ 상품 추가</button></div>';
   if(!product)return controls+'<p>등록된 상품이 없습니다. 상품을 추가해 스토어를 구성하세요.</p>';
-  return controls+field('name','상품명',product.name,{max:100})+
+  return controls+wordingBox(project,product.id)+field('name','상품명',product.name,{max:100})+
     '<div class="field-row">'+field('category','상품 유형',product.category,{max:60})+field('volume',kind.volume,product.volume,{max:60})+'</div>'+
     '<div class="field-row">'+field('price','판매가 (원)',product.price,{type:'number',max:100000000})+
     field('listPrice','정가 (할인 전, 원)',product.listPrice||'',{type:'number',max:100000000,help:'판매가보다 높을 때만 할인율이 표시됩니다.'})+'</div>'+
@@ -244,6 +245,7 @@ function renderHandoff(project){
     field('estimate','제작 견적 (원)',project.estimate,{type:'number',max:1000000000})+'</div>'+
     field('shipping','배송·교환 및 고객 안내',project.shipping,{area:true,max:1800})+
     field('business','사업자 정보 (푸터)',project.business,{area:true,max:600,placeholder:'상호, 대표자, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터',help:'전자상거래 사이트 푸터에 표시하는 정보입니다. 비워 두면 미리보기에 [콘텐츠 필요]로 표시됩니다.'})+
+    '<h3>납품 리포트</h3><p class="hint">고객에게 함께 보낼 품질 확인서입니다. 검사 기록이 없으면 4개 폭 검사를 먼저 실행한 뒤 엽니다.</p><button type="button" class="button" data-report>납품 리포트 PDF</button>'+
     '<ul><li>고객사와 제작 견적은 프로젝트 JSON에 저장됩니다.</li><li>고객 확인용 HTML에는 회원·결제·상담의 시연 화면이 포함됩니다.</li></ul>';
 }
 function renderEditor(){

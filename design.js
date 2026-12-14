@@ -236,13 +236,15 @@ function results(project){
 function renderAudit(project){
   return '<h3>반응형 자동 검사</h3><p class="hint">360·390·768·1440px에서 홈, 첫 상품 상세, 주문서 창을 열어 가로 넘침, 44px 미만 터치 영역, 대체 텍스트 누락, 깨진 이미지, 스크립트 오류, 첫 화면 주요 버튼 위치, 본문·버튼 대비를 검사합니다.</p>'+
     '<button type="button" id="run-audit" class="button" '+(running?'disabled':'')+'>4개 화면 폭 검사</button>'+
-    '<div id="results" role="status">'+results(project)+'</div>'+
+    '<div id="results" role="status">'+results(project)+'</div>'+wordingAudit(project)+
     '<h3>직접 검수 <span id="progress">'+progress(project)+'</span></h3>'+
     '<p class="hint">스토어 내용을 바꾸면 검사 결과와 체크 표시가 초기화됩니다.</p>'+
     reviewItems.map((text,i)=>'<label class="check"><input type="checkbox" data-field="check-'+i+'" '+(project.brief.checks[i]?'checked':'')+'>'+esc(text)+'</label>').join('')+
     field('notes','발견한 문제와 수정 내용',project.brief.notes,{max:800,area:true,placeholder:'화면 폭, 재현 단계, 수정 전후 차이'})+
     field('captures','검수 캡처 위치',project.brief.captures,{max:800,placeholder:'직접 저장한 폴더나 링크'})+
-    '<button type="button" class="button" id="export-design">7. 기록: DESIGN.md 다운로드</button>';
+    '<div class="actions"><button type="button" class="button" id="export-design">7. 기록: DESIGN.md 다운로드</button>'+
+    '<button type="button" class="button" data-report>납품 리포트 PDF</button></div>'+
+    '<p class="hint">납품 리포트는 화면 검사, 광고 표현, 필수 표기, 상품 정보 고시, 직접 검수 결과를 A4 문서로 엽니다. 인쇄 창에서 PDF로 저장하세요.</p>';
 }
 
 // Runs inside a disposable sandbox, never in the delivered storefront.
@@ -348,8 +350,8 @@ async function runAudit(project){
   if(running)return;
   running=new AbortController();
   const {signal}=running;
-  byId('run-audit').disabled=true;
-  byId('results').innerHTML=results(project);
+  if(byId('run-audit'))byId('run-audit').disabled=true;
+  if(byId('results'))byId('results').innerHTML=results(project);
   const rows=[];
   try{
     const html=api.build(project);
@@ -365,7 +367,7 @@ async function runAudit(project){
   const failed=rows.filter(row=>!row.width||row.issues.length).length;
   log(project,'자동 검사 '+(failed?failed+'개 폭에서 문제 발견':'4개 폭 통과'));
   save(project);
-  if(tab==='audit'){
+  if(tab==='audit'&&byId('run-audit')){
     byId('run-audit').disabled=false;
     byId('results').innerHTML=results(project);
   }
