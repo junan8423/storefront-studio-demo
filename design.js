@@ -236,7 +236,7 @@ function results(project){
 function renderAudit(project){
   return '<h3>반응형 자동 검사</h3><p class="hint">360·390·768·1440px에서 홈, 첫 상품 상세, 주문서 창을 열어 가로 넘침, 44px 미만 터치 영역, 대체 텍스트 누락, 깨진 이미지, 스크립트 오류, 첫 화면 주요 버튼 위치, 본문·버튼 대비를 검사합니다.</p>'+
     '<button type="button" id="run-audit" class="button" '+(running?'disabled':'')+'>4개 화면 폭 검사</button>'+
-    '<div id="results" role="status">'+results(project)+'</div>'+
+    '<div id="results" role="status">'+results(project)+'</div>'+wordingAudit(project)+
     '<h3>직접 검수 <span id="progress">'+progress(project)+'</span></h3>'+
     '<p class="hint">스토어 내용을 바꾸면 검사 결과와 체크 표시가 초기화됩니다.</p>'+
     reviewItems.map((text,i)=>'<label class="check"><input type="checkbox" data-field="check-'+i+'" '+(project.brief.checks[i]?'checked':'')+'>'+esc(text)+'</label>').join('')+

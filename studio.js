@@ -18,7 +18,7 @@ function loadSample(industry){
   if(window.StudioSamples?.[industry])return Promise.resolve(window.StudioSamples[industry]);
   sampleRequests[industry]??=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='samples/'+industry+'.js?v=20261214c';
+    script.src='samples/'+industry+'.js?v=20261214d';
     script.onload=()=>window.StudioSamples?.[industry]?resolve(window.StudioSamples[industry]):reject(new Error('sample missing'));
     script.onerror=()=>{delete sampleRequests[industry];script.remove();reject(new Error('sample failed'));};
     document.head.append(script);
@@ -200,7 +200,7 @@ function renderTemplateFields(project){
 }
 function renderBrand(project){
   const kind=kindOf(project);
-  return '<div class="field-row">'+selectField('industry','업종',project.industry,industryLabels)+
+  return wordingBox(project,'brand')+'<div class="field-row">'+selectField('industry','업종',project.industry,industryLabels)+
     '<p class="hint industry-hint">상품 입력 칸, 상품 정보 고시, 구매 옵션이 업종에 맞게 바뀝니다. 추천 템플릿: '+kind.templates.map(templateName).join(', ')+'</p></div>'+
     '<div class="field-row">'+field('brand','브랜드명',project.brand,{max:60})+
     selectField('theme','색상 팔레트',project.theme,themeOptions(project))+'</div>'+
@@ -220,7 +220,7 @@ function renderCatalog(project){
     Object.fromEntries(project.products.map((item,index)=>[item.id,item.name||'새 상품 '+(index+1)]))):'')+
     '<button type="button" class="button" id="new-product"'+(project.products.length>=40?' disabled':'')+'>＋ 상품 추가</button></div>';
   if(!product)return controls+'<p>등록된 상품이 없습니다. 상품을 추가해 스토어를 구성하세요.</p>';
-  return controls+field('name','상품명',product.name,{max:100})+
+  return controls+wordingBox(project,product.id)+field('name','상품명',product.name,{max:100})+
     '<div class="field-row">'+field('category','상품 유형',product.category,{max:60})+field('volume',kind.volume,product.volume,{max:60})+'</div>'+
     '<div class="field-row">'+field('price','판매가 (원)',product.price,{type:'number',max:100000000})+
     field('listPrice','정가 (할인 전, 원)',product.listPrice||'',{type:'number',max:100000000,help:'판매가보다 높을 때만 할인율이 표시됩니다.'})+'</div>'+

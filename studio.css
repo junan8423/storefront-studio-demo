@@ -274,3 +274,21 @@ body:has(#templates[open]){overflow:hidden}
 #template-grid strong span.pick{color:var(--ok)}
 .industry-hint{align-self:end;margin-bottom:10px}
 @media(max-width:570px){.industry-pick{padding:12px 12px 0}.industry-options label{padding:0 12px}}
+/* Advertising wording check */
+.wording{border:1px solid var(--line);border-left:4px solid #2e7d4f;border-radius:var(--radius);padding:10px 14px;background:var(--paper)}
+.wording[data-state=check]{border-left-color:#b26a00}
+.wording[data-state=high]{border-left-color:#b3261e}
+.wording h3{font-size:.9375rem;margin:0 0 6px}
+.wording ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.wording li{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
+.wording li:first-child{border-top:0;padding-top:0}
+.wording li strong{font-size:.8125rem;color:#8a5200}
+.wording li[data-level=high] strong{color:#b3261e}
+.wording li span{font-size:.875rem;overflow-wrap:anywhere}
+.wording li small{color:var(--muted);font-size:.8125rem;line-height:1.55}
+.wording mark{background:#fde7c4;color:inherit;padding:0 2px;border-radius:2px}
+.wording .mini{justify-self:start}
+.word-flag{display:block;color:#8a5200;font-size:.8125rem;font-weight:500;line-height:1.5}
+[data-word-flag=high]+.word-flag{color:#b3261e}
+.field [data-word-flag]{border-color:#b26a00}
+.field [data-word-flag=high]{border-color:#b3261e}
