@@ -91,6 +91,9 @@
     (pages.events||[]).forEach((e,i)=>{
       const owner='이벤트 "'+(e.title||(i+1)+'번')+'"',at=(k,label)=>pg(owner,label,e[k],'events.'+i+'.'+k,{event:e.id});
       at('title','제목');at('summary','한 줄 소개');at('target','대상');at('benefit','혜택');at('coupon','쿠폰 버튼');at('howto','참여 방법');at('caution','유의사항');
+      const pr=e.promo||{},pa=(k,label)=>pg(owner,label,pr[k],'events.'+i+'.promo.'+k,{event:e.id});
+      pa('kicker','키비주얼 행사명');pa('headline','키비주얼 헤드라인');pa('final','최종 혜택 문구');
+      (pr.days||[]).forEach((d,n)=>pg(owner,'날짜별 혜택',d.t,'events.'+i+'.promo.days.'+n+'.t',{event:e.id}));
       if(kit)(e.sections||[]).forEach((section,n)=>kit.texts(kit.normalize(section),n).forEach(([label,text,field])=>
         list.push([owner,'본문 '+label,text,{tab:'pages',field,event:e.id}])));
     });

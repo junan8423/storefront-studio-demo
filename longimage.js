@@ -66,7 +66,7 @@
   }
   function css(p,fonts){
     return fonts+detailCommonCss(p)+
-      '\nhtml,body{margin:0;padding:0;background:'+api.tokens(p).page+'}\n.sf-detail{box-sizing:border-box;width:'+WIDTH+'px;max-width:none;margin:0;padding:28px 20px 40px}\n'+
+      '\nhtml,body{margin:0;padding:0;background:'+api.tokens(p).page+'}\n.sf-detail{box-sizing:border-box;width:'+WIDTH+'px;max-width:none;margin:0;padding:28px 20px 40px;--sx-gutter:20px}\n'+
       '.sf-detail .sx-cta-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:var(--rBtn);background:var(--accent);color:var(--onAccent);font-weight:700}\n';
   }
   function frameFor(doc){
@@ -161,7 +161,7 @@
       const fonts=await embeddedFonts(p,text);
       const styles=css(p,fonts.css);
       status.textContent='화면을 배치하고 있습니다…';
-      frame=await frameFor('<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>'+styles+'</style></head><body><div class="sf-detail sf-'+p.detailTemplate+'">'+html+'</div></body></html>');
+      frame=await frameFor('<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>'+styles+'</style></head><body><div class="'+detailClass(p)+'">'+html+'</div></body></html>');
       await settle(frame.contentWindow);
       const root=frame.contentDocument.querySelector('.sf-detail');
       const base=root.getBoundingClientRect().top;

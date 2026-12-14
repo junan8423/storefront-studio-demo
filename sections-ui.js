@@ -214,7 +214,7 @@
     if(t.f.source)s.source='자료 이름';
     if(t.f.period)s.period='기간 · 대상';
     if(t.f.note)s.note='안내 문구가 들어갑니다.';
-    const ab={compare:['우리 상품','일반 제품'],'size-chart':['사이즈, 어깨, 가슴, 총장',''],'rating-summary':['4.8','1,200'],guarantee:['30일',''],cta:['구매하기',''],'before-after':['사용 전','사용 후']}[type];
+    const ab={howto:['1병 60정 = 30일','2정'],ingredients:['정제 2정 2,100mg',''],awards:['4년 연속 대상',''],guarantee:['30일','먹어보고 결정 · 회원 대상'],compare:['우리 상품','일반 제품'],'size-chart':['사이즈, 어깨, 가슴, 총장',''],'rating-summary':['4.8','1,200'],guarantee:['30일',''],cta:['구매하기',''],'before-after':['사용 전','사용 후']}[type];
     if(ab){s.a=ab[0];s.b=ab[1];}
     if(t.i){
       const count=type==='rating-summary'?5:Math.min(t.max,Math.max(3,t.start));
@@ -222,10 +222,10 @@
       s.items=Array.from({length:count},(_,k)=>{
         const it={};
         for(const key of Object.keys(t.i)){
-          if(key==='t')it.t=type==='rating-summary'?(5-k)+'점':type==='size-chart'?['S','M','L','XL'][k]||'XXL':(t.i.t.replace(/ \(.*\)/,''))+' '+(k+1);
+          if(key==='t')it.t=type==='size-spec'?['가로','세로','높이','무게'][k]||'항목':type==='bundles'?['1개월','2개월','3개월'][k]||'구성':type==='howto'?['1일 1회','2정','물과 함께'][k]||'단계':type==='rating-summary'?(5-k)+'점':type==='size-chart'?['S','M','L','XL'][k]||'XXL':(t.i.t.replace(/ \(.*\)/,''))+' '+(k+1);
           if(key==='d')it.d=type==='size-chart'?['44, 96, 68','46, 100, 70','48, 104, 72','50, 108, 74'][k]||'':type==='review-highlight'?'사용한 고객이 직접 남긴 문장이 이 자리에 들어갑니다.':'짧은 설명이 들어갑니다.';
-          if(key==='n')it.n=type==='nutrition'?nums[k]+' mg':type==='review-highlight'?'5':type==='bundles'?['33,500원','63,000원','89,000원'][k]||'':type==='rating-summary'?['820','260','80','30','10'][k]:nums[k];
-          if(key==='m')it.m=type==='bundles'?['55,000원','110,000원','165,000원'][k]||'':type==='review-highlight'?'2026.05 · 1개월분':
+          if(key==='n')it.n=type==='why-not'?'짧은 보충 설명':type==='size-spec'?['145','90','210','320'][k]||'':type==='nutrition'?nums[k]+' mg':type==='review-highlight'?'5':type==='bundles'?['33,500원','63,000원','89,000원'][k]||'':type==='rating-summary'?['820','260','80','30','10'][k]:nums[k];
+          if(key==='m')it.m=type==='why-not'?'바꾼 점 '+(k+1):type==='size-spec'?'mm':type==='bundles'?['55,000원','110,000원','165,000원'][k]||'':type==='review-highlight'?'2026.05 · 1개월분':
             type==='nutrition'?['30%','12%','8%','4%'][k]||'':type==='awards'?String(2025-k):type==='press'?'2026.0'+(k+1):type==='certs'?'제 0000-00'+(k+1)+'호':
             type==='people'?'소속 · 역할':units[type]||'항목';
           if(key==='on')it.on=k===1;
