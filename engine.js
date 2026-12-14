@@ -280,7 +280,7 @@
       close:'<path d="m6 6 12 12M18 6 6 18"/>',minus:'<path d="M6 12h12"/>',plus:'<path d="M6 12h12M12 6v12"/>'
     };
     const icon=name=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
-    const tool=(action,label,picture)=>'<button type="button" class="icon" data-action="'+action+'" aria-label="'+label+'">'+icon(picture)+(action==='cart'?'<span class="badge" data-count>'+count()+'</span>':'')+'</button>';
+    const tool=(action,label,picture)=>'<button type="button" class="icon" data-action="'+action+'" aria-label="'+(action==='cart'?label+' '+count():label)+'">'+icon(picture)+(action==='cart'?'<span class="badge" data-count>'+count()+'</span>':'')+'</button>';
     const image=(source,label,lazy=true)=>source?'<img src="'+source+'" alt="'+esc(label)+'">':
       '<div class="ph" role="img" aria-label="이미지 미등록"><span>이미지 미등록</span></div>';
     const btn=(action,label,extra='')=>'<button type="button" class="btn" data-action="'+action+'"'+extra+'>'+label+'</button>';
@@ -620,7 +620,7 @@
           (shots.length>1?'<div class="d-thumbs" role="group" aria-label="사진 고르기">'+shots.map((x,i)=>'<button type="button" data-shot="'+i+'" data-alt="'+esc(x.alt)+'" aria-pressed="'+(i===0)+'" aria-label="사진 '+(i+1)+' 크게 보기">'+
           image(x.src,'')+'</button>').join('')+'</div>':'')+'</div>';
         return top(p,viewer,' d-gal-b')+(list.length?'<div class="d-mosaic">'+list.map((b,i)=>'<figure class="'+(b.image?'':'no-image')+'">'+blockImage(b,p,i)+
-          (b.title||b.text?'<figcaption>'+blockCopy(b,'h3')+'</figcaption>':'')+'</figure>').join('')+'</div>':noBlocks())+body(p);
+          (b.title||b.text?'<figcaption>'+blockCopy(b)+'</figcaption>':'')+'</figure>').join('')+'</div>':noBlocks())+body(p);
       },
       'use-a':p=>{
         const list=blocksOf(p);
@@ -699,7 +699,7 @@
     }
     function saveCart(){
       store.set('',JSON.stringify(cart));
-      d.querySelectorAll('[data-count]').forEach(el=>{el.textContent=count();});
+      d.querySelectorAll('[data-count]').forEach(el=>{el.textContent=count();el.parentElement.setAttribute('aria-label','장바구니 '+count());});
     }
     function search(value){
       const q=value.trim().toLowerCase().replace(/\s/g,'');
@@ -975,7 +975,7 @@ main>section,.land-main>section,.pdp-body>section{margin-top:clamp(48px,7vw,96px
 .d-mosaic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3vw,40px) var(--space);margin-top:clamp(48px,7vw,96px)}
 .d-mosaic figure{display:grid;gap:14px;align-content:start}
 .d-mosaic figure>img,.d-mosaic figure>.ph{height:auto;aspect-ratio:4/3;border-radius:var(--rMd)}
-.d-mosaic h3{margin-bottom:4px}
+.d-mosaic h2{margin-bottom:4px;font-size:calc(1.25rem*var(--titleScale))}
 .d-mosaic figcaption p{color:var(--muted)}
 /* Use A: numbered steps */
 .d-steps,.d-cases{margin-top:clamp(48px,7vw,96px)}

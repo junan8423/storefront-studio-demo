@@ -246,7 +246,7 @@ function renderAudit(project){
 }
 
 // Runs inside a disposable sandbox, never in the delivered storefront.
-async function measure(key){
+async function measure(key,story){
   const issues=[];
   const errors=[];
   addEventListener('error',event=>errors.push(event.message));
@@ -290,9 +290,12 @@ async function measure(key){
   await settle();
   checkContrast(document.body,'본문');
   inspect('홈','[data-primary]');
-  const first=[...document.querySelectorAll('[data-product]')].find(visible);
+  // Open the product with story blocks when there is one, so the detail layout is checked with content.
+  let first=[...document.querySelectorAll('[data-product]')].find(visible);
+  if(first&&story){first=document.createElement('a');first.href='#p/'+story;first.hidden=true;document.body.append(first);}
   if(first){
     first.click();
+    first.hidden&&first.remove();
     await settle();
     inspect('상세','[data-buy]');
     // Choose the first value of each purchase option, as a shopper would before buying.
@@ -315,7 +318,7 @@ async function measure(key){
   if(errors.length)issues.push('스크립트 오류: '+errors[0]);
   parent.postMessage({key,issues},'*');
 }
-function auditFrame(html,width,signal){
+function auditFrame(html,width,signal,story=''){
   return new Promise((resolve,reject)=>{
     const child=document.createElement('iframe');
     const key=uid();
@@ -337,7 +340,7 @@ function auditFrame(html,width,signal){
     }
     window.addEventListener('message',receive);
     signal.addEventListener('abort',fail,{once:true});
-    child.srcdoc=html.replace('</body>',()=>'<script>('+measure.toString()+')("'+key+'")</script></body>');
+    child.srcdoc=html.replace('</body>',()=>'<script>('+measure.toString()+')('+JSON.stringify(key)+','+JSON.stringify(story)+')</script></body>');
     document.body.append(child);
   });
 }
@@ -350,9 +353,10 @@ async function runAudit(project){
   const rows=[];
   try{
     const html=api.build(project);
+    const story=project.products.find(p=>p.name.trim()&&(p.blocks||[]).some(b=>b.title||b.text||b.image))?.id||'';
     for(const width of Object.keys(heights)){
       if(signal.aborted)return;
-      rows.push(await auditFrame(html,width,signal));
+      rows.push(await auditFrame(html,width,signal,story));
     }
   }catch(error){rows.push({issues:[error.message]});}
   if(signal.aborted)return;
@@ -375,7 +379,7 @@ function designRecord(input){
   const roleRows=[['page','bg','배경'],['surface','surface','면'],['wash','surface-muted','보조 배경'],['ink','text','본문'],['muted','muted','보조 글자'],['line','border','테두리'],
     ['accent','primary','강조 · 주요 버튼'],['accentHover','primary-hover','강조 눌림·올림'],['onAccent','on-primary','버튼 글자'],['focus','focus','초점 외곽선'],['danger','danger','할인·오류'],['success','success','완료']];
   return ['# '+title(p)+' · DESIGN.md','',
-    '- 방향 상태: '+status,'- 기록일: '+today(),'- 업종: '+(api.industries[p.industry]?.label||'기타'),'- 홈 템플릿: '+template.name+' ('+template.use+')','',
+    '- 방향 상태: '+status,'- 기록일: '+today(),'- 업종: '+(api.industries[p.industry]?.label||'기타'),'- 홈 템플릿: '+template.name+' ('+template.use+')','- 상세 템플릿: '+(api.detailTemplates.find(item=>item.id===p.detailTemplate)?.name||'기본 A'),'',
     '## 1. 브리프',...Object.entries(questions).map(([key,[name]])=>'- '+name+': '+(b[key]||'미정')),
     '', '## 2. 동종 쇼핑몰 레퍼런스','| 사이트 | 가져올 것 | 가져오지 않을 것 |','| --- | --- | --- |',
     ...b.references.map(r=>'| '+[r.source||'미정',r.take||'미정',r.omit||'미정'].map(x=>x.replace(/\|/g,'/').replace(/\n/g,' ')).join(' | ')+' |'),
@@ -387,7 +391,7 @@ function designRecord(input){
     '','### 반경과 간격','- 반경 sm / md / lg / 버튼: '+[t.rSm,t.rMd,t.rLg,t.rBtn].join(' / '),'- 간격: 4/8 기준, 상품 간격 '+t.space,
     '','```css',':root {',...Object.entries(t).map(([key,value])=>'  --'+key+': '+value+';'),'}','```',
     '', '## 5. 콘텐츠 필요',...(needs.length?needs.map(x=>'- [콘텐츠 필요: '+x+']'):['- 없음']),
-    '', '## 6. 검수','### 자동 검사 (홈, 첫 상품 상세, 주문서 창)',...findings(p).map(x=>'- '+x),...resultLines().map(x=>'- '+x),
+    '', '## 6. 검수','### 자동 검사 (홈, 상품 상세 (스토리 블록이 있는 상품 우선), 주문서 창)',...findings(p).map(x=>'- '+x),...resultLines().map(x=>'- '+x),
     '','### 직접 검수',...reviewItems.map((item,i)=>'- ['+(b.checks[i]?'x':' ')+'] '+item),
     '',b.notes||'검수 메모 없음','캡처 위치: '+(b.captures||'미기록'),
     '', '## 7. 변경 기록','| 날짜 | 변경 |','| --- | --- |',...(p.history.length?p.history.map(h=>'| '+h.date+' | '+h.text.replace(/\|/g,'/')+' |'):['| '+today()+' | 기록 시작 |']),
