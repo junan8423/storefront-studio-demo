@@ -190,14 +190,34 @@ function detailCommonCss(p){
     '.sf-detail *,.sf-detail *::before,.sf-detail *::after{box-sizing:border-box}\n.sf-detail>.sx:first-child{margin-top:0}\n.sf-detail .sf-review{margin:0 0 24px;color:var(--muted);font-size:14px}\n.sf-detail .sf-lead{margin:0 0 32px;text-align:center;font:var(--headingWeight) 24px/1.45 var(--heading)}\n'+
     scopeCss(kit.css,'.sf-detail');
 }
+// The product description as a list of sections: free blocks take the detail template's arrangement, then the
+// product's info texts follow. Shared by the Cafe24 description export and the long-image export.
+function detailList(p,product){
+  const layout=p.detailTemplate,kind=api.industries[p.industry];
+  const faqItems=text=>String(text||'').split(/\n{2,}/).map(b=>b.split('\n')).map(([q,...a])=>({t:q,d:a.join('\n')})).filter(x=>x.t);
+  const list=[];let run=[];
+  const flush=()=>{
+    if(!run.length)return;
+    if(layout==='use-a')list.push({type:'howto',v:'c',items:run.map(b=>({t:b.title,d:b.text,image:b.image}))});
+    else if(layout==='use-b')list.push({type:'features',v:'b',items:run.map(b=>({t:b.title,d:b.text,image:b.image}))});
+    else run.forEach((b,k)=>list.push({...b,v:layout==='story-b'?(k%2?'c':'b'):'a'}));
+    run=[];
+  };
+  for(const s of product.sections){if(s.type==='free'&&s.v==='auto')run.push(s);else{flush();list.push(s);}}
+  flush();
+  for(const [key,label] of Object.entries(kind.sections)){
+    if(!product[key])continue;
+    list.push(key==='faq'?{type:'faq',v:'a',title:label,items:faqItems(product[key])}:{type:'text',v:'b',title:label,text:product[key]});
+  }
+  if(product.sizeGuide)list.push({type:'text',v:'b',title:api.infoLabels.sizeGuide,text:product.sizeGuide});
+  return list;
+}
 function cafeDetailFiles(project){
   const p=api.normalize(project),kit=api.sections;
   const layout=p.detailTemplate;
   const root='web/upload/studio-'+(p.id||'home').slice(0,36)+'/detail/';
   const files=[],pages=[],docs=[];
   const safe=s=>esc(s).replaceAll('{','&#123;').replaceAll('}','&#125;');
-  const kind=api.industries[p.industry];
-  const faqItems=text=>String(text||'').split(/\n{2,}/).map(b=>b.split('\n')).map(([q,...a])=>({t:q,d:a.join('\n')})).filter(x=>x.t);
   p.products.filter(x=>x.name.trim()).forEach((product,index)=>{
     const slug=String(index+1).padStart(2,'0')+'-'+(product.id.replace(/[^a-z0-9-]/gi,'').slice(0,40)||'product');
     const seen=new Map();
@@ -208,22 +228,7 @@ function cafeDetailFiles(project){
       files.push([file,Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0))]);
       seen.set(data,'/'+file);return '/'+file;
     }};
-    // Free sections that follow the template take the template's arrangement here too.
-    const list=[];let run=[];
-    const flush=()=>{
-      if(!run.length)return;
-      if(layout==='use-a')list.push({type:'howto',v:'c',items:run.map(b=>({t:b.title,d:b.text,image:b.image}))});
-      else if(layout==='use-b')list.push({type:'features',v:'b',items:run.map(b=>({t:b.title,d:b.text,image:b.image}))});
-      else run.forEach((b,k)=>list.push({...b,v:layout==='story-b'?(k%2?'c':'b'):'a'}));
-      run=[];
-    };
-    for(const s of product.sections){if(s.type==='free'&&s.v==='auto')run.push(s);else{flush();list.push(s);}}
-    flush();
-    for(const [key,label] of Object.entries(kind.sections)){
-      if(!product[key])continue;
-      list.push(key==='faq'?{type:'faq',v:'a',title:label,items:faqItems(product[key])}:{type:'text',v:'b',title:label,text:product[key]});
-    }
-    if(product.sizeGuide)list.push({type:'text',v:'b',title:api.infoLabels.sizeGuide,text:product.sizeGuide});
+    const list=detailList(p,product);
     const body=list.map((s,i)=>kit.render(s,ctx,i)).filter(Boolean);
     // Health functional food: the review line leads the description, as the ad copy below it is what was reviewed.
     if(api.isHf(p.industry,product)&&product.reviewNo&&body.length)body.unshift('<p class="sf-review">건강기능식품 표시 · 광고 심의필 · 심의번호 '+safe(product.reviewNo)+'</p>');
