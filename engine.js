@@ -704,6 +704,7 @@ main>section,.land-main>section,.pdp-body>section{margin-top:clamp(48px,7vw,96px
 .land-head .wordmark{text-align:left}
 .wordmark{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
 .shop-foot .wordmark{min-height:0}
+.land-head .wordmark,.t-mall .wordmark,.look-head .wordmark,.local-head .wordmark{justify-content:flex-start;padding-inline:8px}
 .tools{display:flex;align-items:center}
 .wordmark{font-family:var(--heading);font-weight:var(--headingWeight);font-size:clamp(1.25rem,2.5vw,1.625rem);letter-spacing:.06em;line-height:1.2;text-align:center}
 .icon{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;background:transparent;border-radius:var(--rBtn)}
