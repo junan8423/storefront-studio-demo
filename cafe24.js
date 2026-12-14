@@ -58,7 +58,7 @@ function cafeFiles(project){
   const photo=(url,alt)=>url?'<img class="sf-photo" src="'+url+'" alt="'+safe(alt)+'">':'';
   const css=`
 ${api.fontRule(p,font)}
-#sf-home{--body:${t.body};--sf-page:${t.page};--sf-wash:${t.wash};--sf-ink:${t.ink};--sf-accent:${t.accent};--sf-gap:${t.space};--sf-radius:${t.radius};
+#sf-home{--body:${t.body};--sf-page:${t.page};--sf-wash:${t.wash};--sf-ink:${t.ink};--sf-accent:${t.accent};--sf-gap:${t.space};--sf-radius:${t.rMd};--sf-btn:${t.rBtn};--sf-muted:${t.muted};--sf-line:${t.line};
   max-width:1440px;margin:0 auto;padding:clamp(12px,3vw,44px);color:var(--sf-ink);background:var(--sf-page);font:${t.bodySize}/1.65 var(--body);word-break:keep-all;overflow-wrap:anywhere;text-align:left}
 #sf-home *{box-sizing:border-box;min-width:0}
 #sf-home a{color:inherit;text-decoration:none}
@@ -67,11 +67,11 @@ ${api.fontRule(p,font)}
 #sf-home .sf-copy{padding:clamp(20px,4vw,64px)}
 #sf-home .sf-copy:only-child{grid-column:1/-1}
 #sf-home .sf-copy p{white-space:pre-line;font:inherit;color:inherit;margin:12px 0}
-#sf-home .sf-copy h2{margin:0;color:inherit;font:600 clamp(2rem,4vw,4rem)/1.22 ${t.heading};zoom:${t.titleScale}}
+#sf-home .sf-copy h2{margin:0;color:inherit;font:${t.headingWeight} calc(clamp(2rem,4vw,4rem)*${t.titleScale})/1.22 ${t.heading}}
 #sf-home .sf-cta{display:inline-block;background:var(--sf-accent);color:${t.onAccent};font:600 1rem/1.5 var(--body);padding:12px 20px;border-radius:var(--sf-radius);margin:12px 0 0}
 #sf-home .sf-photo{width:100%;height:100%;max-height:560px;object-fit:cover;display:block}
 #sf-home .sf-story,#sf-home #sf-products{margin-top:clamp(24px,5vw,72px)}
-#sf-home .sf-story h2,#sf-home #sf-products h2{color:inherit;font:600 1.65rem/1.4 ${t.heading}}
+#sf-home .sf-story h2,#sf-home #sf-products h2{color:inherit;font:${t.headingWeight} 1.65rem/1.4 ${t.heading}}
 #sf-home .sf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sf-gap);margin:16px 0 0;padding:0;list-style:none}
 #sf-home .sf-product{display:block;float:none;width:auto;margin:0;padding:0;font-variant-numeric:tabular-nums}
 #sf-home .sf-thumb{width:100%;display:block;aspect-ratio:1;height:auto;object-fit:cover;border-radius:var(--sf-radius);margin-bottom:10px}
@@ -79,32 +79,29 @@ ${api.fontRule(p,font)}
 #sf-home .sf-price{display:inline-block;margin-right:8px}
 #sf-home .strike{text-decoration:line-through}
 #sf-home .displaynone{display:none!important}
-#sf-home.sf-panorama .sf-hero{position:relative;min-height:54vh;background:var(--sf-ink)}
-#sf-home.sf-panorama .sf-copy:first-child:not(:only-child){position:relative;z-index:1;background:var(--sf-page);margin:5%;border-radius:var(--sf-radius)}
-#sf-home.sf-panorama .sf-hero .sf-photo{position:absolute;inset:0;max-height:none}
-#sf-home.sf-panorama .sf-hero .sf-copy:only-child{background:var(--sf-page)}
-#sf-home.sf-journal .sf-hero{grid-template-columns:1fr;background:transparent;text-align:center}
-#sf-home.sf-journal .sf-photo{max-height:450px}
-#sf-home.sf-browse .sf-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-#sf-home.sf-browse .sf-hero{background:var(--sf-accent);color:${t.onAccent}}
-#sf-home.sf-browse .sf-cta{color:var(--sf-accent);background:${t.onAccent}}
-#sf-home.sf-list .sf-grid,#sf-home.sf-guide .sf-grid{grid-template-columns:1fr}
-#sf-home.sf-list .sf-product,#sf-home.sf-guide .sf-product{display:grid;grid-template-columns:clamp(72px,14vw,144px) 1fr;gap:var(--sf-gap);padding:12px 0;border-bottom:1px solid var(--sf-ink);align-items:center}
-#sf-home.sf-guide .sf-product{background:var(--sf-wash);padding:16px;border:0;border-radius:var(--sf-radius)}
-#sf-home.sf-guide .sf-grid{list-style:decimal;counter-reset:guide}
-#sf-home.sf-guide .sf-info:before{counter-increment:guide;content:counter(guide,decimal-leading-zero);color:var(--sf-accent);font-weight:bold}
-#sf-home.sf-compare .sf-grid,#sf-home.sf-mosaic .sf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-#sf-home.sf-compare .sf-info{padding:12px 0;border-top:1px solid var(--sf-ink)}
-#sf-home.sf-mosaic .sf-product:nth-child(3n+1),#sf-home.sf-spotlight .sf-product:first-child{grid-column:1/-1}
-#sf-home.sf-mosaic .sf-product:nth-child(3n+1) .sf-thumb,#sf-home.sf-spotlight .sf-product:first-child .sf-thumb{object-fit:contain;max-height:480px;background:var(--sf-wash)}
-#sf-home.sf-collection .sf-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px}
-#sf-home.sf-collection .sf-product{flex:0 0 clamp(210px,32%,480px);scroll-snap-align:start}
+#sf-home .sf-cta{border-radius:var(--sf-btn)}
+#sf-home.sf-launch .sf-hero{background:transparent}
+#sf-home.sf-launch .sf-hero h2{font-size:clamp(2.25rem,5vw,4.5rem);line-height:1.15}
+#sf-home.sf-landing .sf-product:first-child{grid-column:1/-1}
+#sf-home.sf-landing .sf-product:first-child .sf-thumb{object-fit:contain;max-height:480px;background:var(--sf-wash)}
+#sf-home.sf-mall .sf-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#sf-home.sf-mall .sf-hero{min-height:0}
+#sf-home.sf-sale .sf-hero{background:var(--sf-wash);border:2px solid var(--sf-ink)}
+#sf-home.sf-sale .sf-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#sf-home.sf-editorial .sf-hero{grid-template-columns:1fr;background:transparent}
+#sf-home.sf-editorial .sf-photo{max-height:520px}
+#sf-home.sf-lookbook .sf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#sf-home.sf-lookbook .sf-product:nth-child(5n+1){grid-column:span 2}
+#sf-home.sf-lookbook .sf-product:nth-child(5n+1) .sf-thumb{aspect-ratio:16/10}
+#sf-home.sf-spec .sf-grid,#sf-home.sf-local .sf-grid{grid-template-columns:1fr;gap:0}
+#sf-home.sf-spec .sf-product,#sf-home.sf-local .sf-product{display:grid;grid-template-columns:clamp(64px,10vw,120px) 1fr;gap:var(--sf-gap);padding:12px 0;border-bottom:1px solid var(--sf-line);align-items:center}
+#sf-home.sf-spec .sf-thumb,#sf-home.sf-local .sf-thumb{margin:0}
+#sf-home.sf-subscribe .sf-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#sf-home.sf-gift .sf-thumb{aspect-ratio:4/5}
 @media(max-width:760px){
   #sf-home .sf-hero,#sf-home .sf-story{grid-template-columns:1fr}
   #sf-home .sf-hero .sf-photo{grid-row:${p.mobileOrder==='image'?1:2};height:auto;aspect-ratio:1.45}
-  #sf-home.sf-panorama .sf-hero .sf-photo{height:100%;aspect-ratio:auto}
-  #sf-home.sf-panorama .sf-hero .sf-copy{align-self:${p.mobileOrder==='image'?'end':'start'}}
-  #sf-home .sf-grid,#sf-home.sf-browse .sf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sf-home .sf-grid,#sf-home.sf-mall .sf-grid,#sf-home.sf-sale .sf-grid,#sf-home.sf-lookbook .sf-grid,#sf-home.sf-subscribe .sf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }`;
   const item=`<li class="sf-product" id="anchorBoxId_{$product_no}">
       <a href="/product/detail.html{$param}"><img class="sf-thumb" src="{$image_medium}" alt="{$seo_alt_tag}"></a>
@@ -127,6 +124,7 @@ ${api.fontRule(p,font)}
 </div>`;
   const about=p.story?'<section class="sf-story">'+photo(story,p.brand+' 브랜드 이야기')+'<div class="sf-copy"><h2>브랜드 이야기</h2><p>'+safe(p.story)+'</p></div></section>':'';
   const fragment=`<!-- Storefront Studio start -->
+${api.fontLinks(p)}
 <style>${css}</style>
 <div id="sf-home" class="sf-${p.template}">
   <section class="sf-hero">
@@ -137,7 +135,7 @@ ${api.fontRule(p,font)}
     </div>
     ${photo(hero,p.brand+' 캠페인')}
   </section>
-  ${p.template==='journal'?about+'\n'+catalog:catalog+'\n'+about}
+  ${p.template==='editorial'?about+'\n'+catalog:catalog+'\n'+about}
 </div>
 <!-- Storefront Studio end -->`;
   const guide=`카페24 스마트디자인 메인 적용 안내
