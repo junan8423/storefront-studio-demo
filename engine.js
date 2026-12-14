@@ -610,7 +610,7 @@
       },
       'gallery-a':p=>{
         const list=blocksOf(p),shots=[{src:p.image,alt:p.name},...list.filter(b=>b.image).map((b,i)=>({src:b.image,alt:b.title||p.name+' 사진 '+(i+2)}))];
-        const notes=list.filter(b=>b.title||b.text);
+        const notes=list.filter(b=>b.text);
         return top(p,'<div class="d-gallery" role="group" aria-label="'+esc(p.name)+' 사진 '+shots.length+'장">'+shots.map((x,i)=>'<figure>'+image(x.src,x.alt,i>0)+'</figure>').join('')+'</div>',' d-gal-a')+
           (notes.length?'<div class="pdp-body d-notes">'+notes.map(b=>'<section class="info">'+blockCopy(b)+'</section>').join('')+'</div>':list.length?'':noBlocks())+body(p);
       },
