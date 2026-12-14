@@ -282,7 +282,7 @@
   // Description HTML of one product with a given template, from the Cafe24 description export.
   function description(p,product,template,folder){
     const files=cafeDetailFiles({...p,detailTemplate:template,products:[product]});
-    let html=(files.find(([path])=>path.startsWith('detail/'))||['',''])[1];
+    let html=(files.find(([path])=>/^detail\/\d.*\.html$/.test(path))||['',''])[1];
     let pictures=files.filter(([path])=>path.startsWith('web/'));
     const css=(files.find(([path])=>path==='detail/common.css')||['',''])[1];
     if(folder){

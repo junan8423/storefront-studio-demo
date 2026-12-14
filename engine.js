@@ -854,6 +854,11 @@
     modal.addEventListener('click',event=>{if(event.target===modal)modal.close();});
     modal.addEventListener('close',()=>{if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;});
     window.addEventListener('hashchange',()=>render(true));
+    // The studio asks the preview to show the section being edited. Only a section index is accepted.
+    if(inPreview)window.addEventListener('message',event=>{
+      if(event.source!==parent||!event.data||!Number.isInteger(event.data.sx))return;
+      d.querySelector('[data-sx="'+event.data.sx+'"]')?.scrollIntoView({block:'start'});
+    });
     render();
     if(config.promotion&&!inPreview&&!promoHidden&&!location.hash)promo(root.querySelector('.ribbon'));
   }

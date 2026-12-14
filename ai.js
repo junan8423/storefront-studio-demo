@@ -22,7 +22,7 @@
     const t=api.detailTemplates.find(item=>item.id===project.detailTemplate);
     const count=byId('ai-count').value,tone=byId('ai-tone').value.trim();
     return [
-      '한국 쇼핑몰 상세페이지의 스토리 블록(소제목과 본문) 초안을 써 주세요.',
+      '한국 쇼핑몰 상세페이지의 상세 섹션(소제목과 본문) 초안을 써 주세요.',
       '',
       '## 규칙',
       '- 아래 <상품 사실>에 있는 내용만 씁니다. 수치, 성분 함량, 수상, 인증, 판매량, 후기, 고객 반응을 지어내지 않습니다.',

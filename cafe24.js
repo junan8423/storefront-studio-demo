@@ -8,7 +8,7 @@ function renderCafe24(project){
     '<button type="button" class="button" id="export-cafe">카페24 메인 ZIP 다운로드</button>'+
     '<p id="cafe-status" role="status"></p></section>'+
     '<section class="cafe-panel" aria-labelledby="cafe-detail-title"><h3 id="cafe-detail-title">카페24 상품 상세 설명</h3>'+
-    '<p>상품마다 스토리 블록과 상세 콘텐츠를 상세 템플릿('+esc(api.detailTemplates.find(t=>t.id===project.detailTemplate).name)+') 구성으로 HTML 파일과 사진으로 저장합니다. 상품 등록 화면 상세 설명의 HTML 입력에 붙여 넣는 용도입니다.</p>'+
+    '<p>상품마다 상세 섹션을 상세 템플릿('+esc(api.detailTemplates.find(t=>t.id===project.detailTemplate).name)+') 구성으로 HTML 파일과 사진으로 저장하고, 모든 상품이 함께 쓰는 공통 CSS(detail/common.css)와 적용 안내(README)를 넣습니다. 공통 CSS는 스킨에 한 번 등록하고, 상품마다 HTML을 상세 설명의 HTML 입력에 붙여 넣습니다.</p>'+
     '<p class="hint">구매 버튼, 옵션, 가격은 카페24 상품 정보를 그대로 씁니다. 상품 정보 고시는 카페24의 상품정보제공고시 입력란에, 배송·교환 안내는 공통 정보에 넣으세요. 스타일은 태그 안에 넣어 편집기가 style 블록을 지워도 유지됩니다.</p>'+
     '<button type="button" class="button" id="export-cafe-detail">상품 상세 ZIP 다운로드</button>'+
     '<p id="cafe-detail-status" role="status"></p></section>';

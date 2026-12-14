@@ -195,7 +195,7 @@
   // Keep the section being edited in view inside the preview frame.
   function scrollPreview(){
     if(focusIndex<0)return;
-    try{frame.contentDocument?.querySelector('[data-sx="'+focusIndex+'"]')?.scrollIntoView({block:'start'});}catch{}
+    frame.contentWindow?.postMessage({sx:focusIndex},'*');
   }
   frame.addEventListener('load',()=>{if(tab==='catalog')scrollPreview();});
 
@@ -214,14 +214,16 @@
     if(ab){s.a=ab[0];s.b=ab[1];}
     if(t.i){
       const count=type==='rating-summary'?5:Math.min(t.max,Math.max(3,t.start));
-      const nums=['120','80','45','30','12','6'],units={stats:'만 개',ingredients:'mg',study:'%',nutrition:'%','size-spec':'mm',bundles:'원'};
+      const nums=['120','80','45','30','12','6'],units={stats:'만 개',ingredients:'mg',study:'%','size-spec':'mm',bundles:'원'};
       s.items=Array.from({length:count},(_,k)=>{
         const it={};
         for(const key of Object.keys(t.i)){
           if(key==='t')it.t=type==='rating-summary'?(5-k)+'점':type==='size-chart'?['S','M','L','XL'][k]||'XXL':(t.i.t.replace(/ \(.*\)/,''))+' '+(k+1);
           if(key==='d')it.d=type==='size-chart'?['44, 96, 68','46, 100, 70','48, 104, 72','50, 108, 74'][k]||'':type==='review-highlight'?'사용한 고객이 직접 남긴 문장이 이 자리에 들어갑니다.':'짧은 설명이 들어갑니다.';
-          if(key==='n')it.n=type==='review-highlight'?'5':type==='bundles'?['33,500원','63,000원','89,000원'][k]||'':type==='rating-summary'?['820','260','80','30','10'][k]:nums[k];
-          if(key==='m')it.m=type==='bundles'?['55,000원','110,000원','165,000원'][k]||'':type==='review-highlight'?'2026.05 · 1개월분':units[type]||'항목';
+          if(key==='n')it.n=type==='nutrition'?nums[k]+' mg':type==='review-highlight'?'5':type==='bundles'?['33,500원','63,000원','89,000원'][k]||'':type==='rating-summary'?['820','260','80','30','10'][k]:nums[k];
+          if(key==='m')it.m=type==='bundles'?['55,000원','110,000원','165,000원'][k]||'':type==='review-highlight'?'2026.05 · 1개월분':
+            type==='nutrition'?['30%','12%','8%','4%'][k]||'':type==='awards'?String(2025-k):type==='press'?'2026.0'+(k+1):type==='certs'?'제 0000-00'+(k+1)+'호':
+            type==='people'?'소속 · 역할':units[type]||'항목';
           if(key==='on')it.on=k===1;
         }
         return it;

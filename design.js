@@ -394,7 +394,7 @@ function designRecord(input){
     '','### 반경과 간격','- 반경 sm / md / lg / 버튼: '+[t.rSm,t.rMd,t.rLg,t.rBtn].join(' / '),'- 간격: 4/8 기준, 상품 간격 '+t.space,
     '','```css',':root {',...Object.entries(t).map(([key,value])=>'  --'+key+': '+value+';'),'}','```',
     '', '## 5. 콘텐츠 필요',...(needs.length?needs.map(x=>'- [콘텐츠 필요: '+x+']'):['- 없음']),
-    '', '## 6. 검수','### 자동 검사 (홈, 상품 상세 (스토리 블록이 있는 상품 우선), 주문서 창)',...findings(p).map(x=>'- '+x),...resultLines().map(x=>'- '+x),
+    '', '## 6. 검수','### 자동 검사 (홈, 상품 상세 (상세 섹션이 있는 상품 우선), 주문서 창)',...findings(p).map(x=>'- '+x),...resultLines().map(x=>'- '+x),
     '','### 직접 검수',...reviewItems.map((item,i)=>'- ['+(b.checks[i]?'x':' ')+'] '+item),
     '',b.notes||'검수 메모 없음','캡처 위치: '+(b.captures||'미기록'),
     '', '## 7. 변경 기록','| 날짜 | 변경 |','| --- | --- |',...(p.history.length?p.history.map(h=>'| '+h.date+' | '+h.text.replace(/\|/g,'/')+' |'):['| '+today()+' | 기록 시작 |']),

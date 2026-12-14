@@ -72,6 +72,6 @@
     if(tab!=='catalog'){tab='catalog';}
     renderEditor();refreshRecord(project);renderHeader();
     clearTimeout(previewTimer);renderPreview();
-    report('상세 템플릿을 '+t.name+'(으)로 바꿨습니다. 상품 탭에서 스토리 블록을 채우세요.');
+    report('상세 템플릿을 '+t.name+'(으)로 바꿨습니다. 상품 탭에서 상세 섹션을 채우세요.');
   });
 })();

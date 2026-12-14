@@ -200,7 +200,7 @@ function StudioSectionKit(){
     box:'<path d="M4 8 12 4l8 4v8l-8 4-8-4z"/><path d="m4 8 8 4 8-4M12 12v8"/>',
     swap:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>',warn:'<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17v.3"/>',
     ban:'<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>',play:'<path d="M9 7v10l8-5z" fill="currentColor"/>',
-    arrow:'<path d="M5 12h13M13 6l6 6-6 6"/>',quote:'<path d="M10 7H6v5h3c0 2-1 3-3 3.5M19 7h-4v5h3c0 2-1 3-3 3.5"/>'
+    arrow:'<path d="M5 12h13M13 6l6 6-6 6"/>',quote:'<path fill="currentColor" stroke="none" d="M3 19v-6c0-4.5 2.2-7.6 6.4-9l1 2.1C8.1 7.1 7 8.7 7 11h3.5v8zm10.5 0v-6c0-4.5 2.2-7.6 6.4-9l1 2.1c-2.3 1-3.4 2.6-3.4 4.9H21v8z"/>'
   };
   const icon=(name,cls='')=>'<svg class="sx-i '+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+icons[name]+'</svg>';
   const laurel=side=>'<svg class="sx-laurel" viewBox="0 0 40 96" aria-hidden="true" focusable="false"'+(side?' style="transform:scaleX(-1)"':'')+'><g fill="currentColor">'+
@@ -439,13 +439,13 @@ function StudioSectionKit(){
 .sx-wide{margin-bottom:24px}
 /* hero */
 .sx--hero{display:grid;border-radius:var(--rLg);overflow:hidden;background:var(--sx-soft)}
-.sx--hero .sx-hero-media{aspect-ratio:4/5;max-height:760px}
+.sx--hero .sx-hero-media{width:100%;aspect-ratio:4/5;max-height:760px}
 .sx--hero .sx-hero-copy{padding:clamp(24px,5vw,56px)}
 .sx--hero.v-a{position:relative;color:#fff;--sx-hi:#fff;--sx-muted:rgb(255 255 255 / .86)}
 .sx--hero.v-a .sx-hero-copy{position:absolute;inset:auto 0 0;padding-top:clamp(80px,14vw,160px);background:linear-gradient(transparent,rgb(0 0 0 / .62))}
 .sx--hero.v-a:not(:has(img)){color:var(--sx-ink);--sx-hi:var(--accent);--sx-muted:var(--muted)}
 .sx--hero.v-a:not(:has(img)) .sx-hero-copy{position:static;background:none}
-.sx--hero.v-b{background:none;text-align:center}
+.sx--hero.v-b{background:none;text-align:center;overflow:visible}
 .sx--hero.v-b .sx-hero-copy{order:-1;padding:0 0 clamp(24px,4vw,40px);max-width:36em;margin:auto}
 .sx--hero.v-b .sx-hero-media{border-radius:var(--rLg);overflow:hidden;aspect-ratio:4/3}
 .sx--hero.v-c{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
@@ -493,7 +493,7 @@ function StudioSectionKit(){
 .sx-stats li{display:grid;gap:6px;align-content:start;padding:8px clamp(12px,2vw,24px)}
 .sx-stats li+li{border-left:1px solid var(--sx-line)}
 .sx-stats span{color:var(--sx-muted);font-size:.875rem}
-.sx-stats:has(.is-lead){grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.sx-stats:has(.is-lead){display:flex;flex-wrap:wrap;justify-content:center}\n.sx-stats:has(.is-lead) li{flex:1 1 160px;max-width:280px}\n.sx-stats:has(.is-lead) .is-lead{flex-basis:100%;max-width:none}
 .sx-stats .is-lead{grid-column:1/-1;border:0!important;padding-bottom:28px;margin-bottom:12px;border-bottom:1px solid var(--sx-line)!important}
 .sx-stats .is-lead .sx-big{font-size:clamp(3.5rem,13vw,6.5rem)}
 .sx-stats .is-lead~li{border-left:0}

@@ -158,7 +158,7 @@
     const project=active();
     const list=C.products(rows,map,project.industry);
     if(!list.length)return;
-    if(mode==='replace'&&project.products.some(p=>p.name)&&!confirm('지금 상품 '+project.products.length+'개를 지우고 CSV 상품으로 바꿀까요? 사진과 스토리 블록도 함께 지워집니다.'))return;
+    if(mode==='replace'&&project.products.some(p=>p.name)&&!confirm('지금 상품 '+project.products.length+'개를 지우고 CSV 상품으로 바꿀까요? 사진과 상세 섹션도 함께 지워집니다.'))return;
     const keep=mode==='replace'?[]:project.products;
     const room=Math.max(0,40-keep.length),take=list.slice(0,room);
     const files=C.matchPhotos(take,photos);
