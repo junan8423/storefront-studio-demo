@@ -1029,7 +1029,7 @@
       if(action==='chat')open('고객 상담','<p>'+esc(config.shipping||'상담 채널과 운영시간을 준비 중입니다.')+'</p>',trigger);
       if(action==='promo')promo(trigger);
       if(action==='hide-promo'){store.set('-promo',new Date().toDateString());modal.close();}
-      if(action==='hide-strip'){store.set('-promo',new Date().toDateString());promoHidden=true;trigger.closest('.pv-strip')?.remove();d.querySelector('.skip')?.focus?.();}
+      if(action==='hide-strip'){store.set('-promo',new Date().toDateString());promoHidden=true;trigger.closest('.pv-strip')?.remove();root.querySelector('header a,header button')?.focus?.();}
       if(action==='cart'){if(pageOn('cart'))go('#pg/cart');else cartView(trigger);}
       if(action==='remove'){const k=trigger.dataset.id,keys=Object.keys(cart),i=keys.indexOf(k);delete cart[k];unpicked.delete(k);saveCart();
         if(onCart()){const next=keys[i+1]||keys[i-1];rerender(next?'[data-action="remove"][data-id="'+sel(next)+'"]':'');say('장바구니에서 뺐습니다.');}else cartView(trigger);}

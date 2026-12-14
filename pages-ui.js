@@ -224,7 +224,7 @@
     set(P,path,path.endsWith('.promo.layout')?(el.checked?'compact':'full'):el.type==='checkbox'?el.checked:el.value);
     const rerender=path==='review.app'||/\.promo\.(purpose|look|stack|color)$/.test(path);
     changed(project,rerender?'#'+fid(path):null,rerender);
-    if(!rerender&&pk&&/^events\.\d+\./.test(path)){const ev=eventOf(project),box=editor.querySelector('.pv-checks');if(ev&&ev.promo&&box)box.outerHTML=checksHtml(project,ev);if(/\.promo\./.test(path)||/\.(title|start|end)$/.test(path))drawBanners();}
+    if(!rerender&&pk&&/^events\.\d+\./.test(path)){const ev=eventOf(project),box=editor.querySelector('.pv-checks');if(ev&&ev.promo&&box){const fresh=document.createElement('div');fresh.innerHTML=checksHtml(project,ev);const html=fresh.firstElementChild.innerHTML;if(box.innerHTML!==html)box.innerHTML=html;}if(/\.promo\./.test(path)||/\.(title|start|end)$/.test(path))drawBanners();}
   });
   editor.addEventListener('change',async event=>{
     const el=event.target;
