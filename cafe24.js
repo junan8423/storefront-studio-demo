@@ -339,6 +339,55 @@ function cafePageFiles(project){
     '\n리뷰 수집·처리 기준 (후기 게시판 상단 안내나 이용안내에 게시)\n\n'+(data.review.policy||'(작성 필요)')]);
   if(data.on.inquiry||data.on.qna)text.push(['boards/inquiry.txt','1:1 문의 · 상품 Q&A\n\n카페24 기본 게시판으로 받습니다. 게시판 > 게시판 관리에서 사용 여부와 비밀글 설정을 확인합니다.\n문의 분류(말머리로 쓸 값): '+data.inquiryCats]);
   if(!data.review.policy&&data.on.review)checks.push('리뷰: 수집·처리 기준');
+  // Shopping screens run on Cafe24's own default pages, so they ship as a settings guide and a design spec, not HTML.
+  const S=data.shop,shopOn=['shop','search','best','new','cart','wish'].filter(id=>data.on[id]);
+  const named=p.products.filter(x=>x.name),nameOf=id=>(named.find(x=>x.id===id)||{}).name||id;
+  if(shopOn.length){
+    const cats=[...new Set(named.map(x=>x.category).filter(Boolean))];
+    const arrivals=Object.entries(S.arrivals).sort((x,y)=>y[1].localeCompare(x[1]));
+    const sortNames=api.shop?api.shop.SORTS:{};
+    if(data.on.best&&!S.best.length)checks.push('베스트: 순서가 비어 있음');
+    if(data.on.best&&S.best.length&&!S.bestNote)checks.push('베스트: 순위 기준');
+    if(data.on.new&&!arrivals.length)checks.push('신상품: 입고일');
+    if(data.on.cart&&!S.shipFee&&!S.freeOver)checks.push('장바구니: 배송비와 무료배송 기준 금액');
+    const screen={shop:'상품 목록 (분류별) · 카페24 기본 화면 /product/list.html?cate_no=분류번호',search:'검색 · 카페24 기본 화면 /product/search.html',
+      best:'베스트 · 상품 진열(메인 진열 또는 베스트 분류)로 만듭니다',new:'신상품 · 상품 진열(메인 진열 또는 신상품 분류)로 만듭니다',
+      cart:'장바구니 · 카페24 기본 화면 /order/basket.html',wish:'관심상품 · 카페24 기본 마이쇼핑 화면 (관심상품, 최근 본 상품)'};
+    text.push(['shop/shop-guide.txt',`쇼핑 화면 적용 안내 · ${p.brand}
+
+상품 목록, 검색, 장바구니, 관심상품은 카페24가 기본으로 제공하는 화면입니다. 화면 구조(HTML)는 스킨마다 달라서 이 ZIP에 넣지 않았습니다.
+여기에는 (1) 카페24에서 맞출 설정 값과 (2) 스킨 작업 때 지킬 디자인 사양을 적었습니다. 스킨 코드 수정은 별도 작업으로 합니다.
+주소는 2026-12 실제 카페24 쇼핑몰에서 확인한 기본 주소입니다. 스킨에 따라 다를 수 있습니다.
+
+쓰는 화면
+${shopOn.map(id=>'- '+screen[id]).join('\n')}
+
+1. 카페24에서 맞출 설정 값
+- 상품 분류: ${cats.length?cats.join(', '):'(상품 유형이 비어 있음)'}
+  상품 분류 관리에서 같은 이름으로 만들고 상품을 연결합니다. (메뉴 위치는 관리자에서 "분류 관리"로 검색해 확인)
+- 기본 정렬: ${sortNames[S.sort]||S.sort}
+${data.on.best?'- 베스트 순서'+(S.bestNote?' (기준: '+S.bestNote+')':' (기준 미입력: 기준 없이 순위를 표시하지 않습니다)')+'\n'+(S.best.length?S.best.map((id,i)=>'  '+(i+1)+'. '+nameOf(id)).join('\n'):'  (비어 있음)')+'\n  상품 → 상품 진열 → 메인 진열에서 베스트 영역에 이 순서로 진열합니다. (카페24 파트너 안내 기준 경로, 관리자에서 한 번 더 확인)\n':''}${data.on.new?'- 신상품 (입고일 순, NEW 표시 '+S.newDays+'일)\n'+(arrivals.length?arrivals.map(([id,d])=>'  '+d+' '+nameOf(id)).join('\n'):'  (입고일 없음)')+'\n  메인 진열의 신상품 영역이나 "신상품" 분류에 진열합니다. NEW 아이콘은 상품 아이콘 설정에서 기간을 맞춥니다. (메뉴 위치는 관리자에서 "아이콘"으로 검색해 확인)\n':''}${data.on.search?'- 추천 검색어: '+(S.keywords||'(없음)')+'\n  검색 화면의 추천 검색어 영역은 스킨에 따라 직접 넣어야 할 수 있습니다. (관리자에서 "검색어"로 검색해 설정 메뉴가 있는지 확인)\n':''}${data.on.cart?'- 배송비: '+(S.shipFee?S.shipFee.toLocaleString('ko-KR')+'원':'(미입력)')+' / 무료배송 기준: '+(S.freeOver?S.freeOver.toLocaleString('ko-KR')+'원 이상':'(미입력)')+'\n  배송비 설정의 "조건부 무료"와 같은 값이어야 장바구니 안내가 맞습니다. (메뉴 위치는 관리자에서 "배송비"로 검색해 확인)\n':''}
+2. 디자인 사양 (스킨 작업 기준)
+- 색·서체·반경: pages/common.css 맨 위 .sf-page 변수 값을 그대로 씁니다.
+- 상품 격자: 390px 2열, 640px 이상 3열, 1200px 이상 4열(목록은 필터 사이드바가 있어 3열). 열 간격 12–16px, 줄 간격 28–36px.
+- 상품 카드 순서: 사진(1:1) → 분류(작게, 보조색) → 상품명 → 정가(취소선)·할인율(위험색)·판매가(굵게) → 혜택 한 줄.
+- 표시: 왼쪽 위 NEW(입고 후 ${S.newDays}일) 또는 베스트 순위 숫자(기준이 있을 때만). 품절은 사진을 흐리게 하고 가격 옆에 "품절".
+  할인율은 가격 줄에만 두고 사진 위에 겹쳐 올리지 않습니다.
+- 관심상품 하트: 사진 오른쪽 위, 누를 수 있는 영역 44×44px, 담긴 상태는 채운 하트.
+- 목록 위 도구: 분류 칩(가로 스크롤) → [필터] [정렬]. 모바일 필터는 아래에서 올라오는 시트, 1024px 이상은 왼쪽 사이드바.
+  필터: 가격 3구간, 할인 중, 신상품, 품절 제외. 선택한 필터는 목록 위에 지울 수 있는 칩으로 보여 줍니다.
+  정렬: ${Object.entries(sortNames).filter(([k])=>k!=='review').map(([,v])=>v).join(', ')} (후기 많은 순은 실제 후기가 있을 때만)
+- 더 보기: 12개씩, "12 / 40개 표시"와 함께 버튼으로 불러옵니다(무한 스크롤 쓰지 않음).
+- 검색: 큰 입력창 + 검색 버튼. 입력 전에는 최근 검색어(개별 삭제·전체 삭제)와 추천 검색어, 베스트 4개.
+  결과 제목 "‘검색어’ 검색 결과 N개", 상품명 안의 검색어를 강조.
+  결과 없음: "‘검색어’ 검색 결과가 없습니다" + 철자 확인 / 단어 줄이기 / 띄어쓰기 바꾸기 안내 + 추천 검색어 + 베스트 4개.
+- 장바구니: 전체 선택(선택 수/전체 수)·선택 삭제 → 상품 줄(선택, 사진, 이름·옵션, 가격, 수량 −/+, 줄 합계, 삭제) → 주문 예상 금액(상품 금액, 할인, 배송비, 결제 예정 금액) → 선택 상품 주문 / 전체 주문.
+  무료배송 기준이 있으면 "N원 더 담으면 무료배송" 막대. 모바일은 화면 아래에 결제 예정 금액과 주문 버튼을 고정합니다.
+  빈 장바구니: "장바구니가 비어 있습니다" + 계속 쇼핑하기 + 관심상품 보기 + 베스트 4개.
+- 관심상품: 관심상품 / 최근 본 상품 탭, 카드 아래 "장바구니 담기", 빈 화면 문구 "상품의 하트를 누르면 이곳에 모입니다."
+- 접근성: 키보드 초점 표시, 아이콘 버튼마다 이름(예: "관심상품 상품명"), 수량 변경과 결과 수는 화면 낭독기에 알림.
+`]);
+  }
   const placeholders=[...new Set(docs.map(([,h])=>h.match(/#replace-[a-z0-9-]+/gi)||[]).flat())];
   const couponName=k=>{
     const m=/^coupon-ev-(.+)$/.exec(k),b=/^coupon-b-(\d+)$/.exec(k);
@@ -373,7 +422,9 @@ ${placeholders.map(x=>'   - '+x+' → '+replaceName(x.slice(9))).join('\n')||'  
    - 적립금: 적립 비율과 사용 조건을 관리자 적립금 설정에서 정하고 혜택 모음의 안내 문구와 맞춥니다. (메뉴 위치는 관리자에서 "적립금"으로 검색해 확인)
    - 고객센터 정보: 쇼핑몰 기본 정보의 고객센터 연락처·운영 시간을 고객센터 화면과 같게 맞춥니다. (메뉴 위치는 관리자에서 "고객센터"로 검색해 확인)
    - 공지사항·FAQ·후기·1:1 문의·상품 Q&A: 카페24 기본 게시판을 씁니다. 게시판 → 게시판 관리에서 사용 여부를 정하고 "글쓰기"로 boards 폴더의 글을 올립니다. 공지 고정은 게시판 관리의 "공지글"로 지정합니다.
-6. 확인
+6. 쇼핑 화면${shopOn.length?' ('+shopOn.map(id=>({shop:'상품 목록',search:'검색',best:'베스트',new:'신상품',cart:'장바구니',wish:'관심상품'})[id]).join(', ')+')':''}
+   ${shopOn.length?'카페24 기본 화면을 씁니다. shop/shop-guide.txt의 설정 값을 카페24에 맞추고, 디자인 사양은 스킨 작업 때 기준으로 씁니다.':'쓰지 않습니다.'}
+7. 확인
    PC와 모바일에서 각 화면의 사진, 줄바꿈, 펼침형 질문, 버튼 링크를 확인합니다.
    이벤트 기간이 끝나면 목록 화면에서 내리거나 이 ZIP을 다시 만들어 목록 파일을 바꿉니다. 종료된 이벤트는 이 ZIP에 넣지 않았습니다.
 
