@@ -223,7 +223,8 @@ function renderCatalog(project){
   const kind=kindOf(project);
   const controls='<div class="product-line">'+(product?selectField('selectProduct','편집할 상품',product.id,
     Object.fromEntries(project.products.map((item,index)=>[item.id,item.name||'새 상품 '+(index+1)]))):'')+
-    '<button type="button" class="button" id="new-product"'+(project.products.length>=40?' disabled':'')+'>＋ 상품 추가</button></div>';
+    '<button type="button" class="button" id="new-product"'+(project.products.length>=40?' disabled':'')+'>＋ 상품 추가</button></div>'+
+    '<div class="csv-entry"><button type="button" class="button" id="csv-open" aria-haspopup="dialog">CSV에서 상품 불러오기</button><small>카페24 상품 엑셀 등 CSV 파일로 상품을 한 번에 넣습니다.</small></div>';
   if(!product)return controls+'<p>등록된 상품이 없습니다. 상품을 추가해 스토어를 구성하세요.</p>';
   return controls+wordingBox(project,product.id)+field('name','상품명',product.name,{max:100})+
     '<div class="field-row">'+field('category','상품 유형',product.category,{max:60})+field('volume',kind.volume,product.volume,{max:60})+'</div>'+

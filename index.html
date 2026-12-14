@@ -80,6 +80,19 @@
     <div class="try-stage"><iframe id="try-frame" title="선택한 홈 템플릿 체험" sandbox="allow-scripts"></iframe></div>
   </section>
 </dialog>
+<dialog id="csv-import" aria-labelledby="csv-title">
+  <header class="gallery-head">
+    <div><h2 id="csv-title">CSV에서 상품 불러오기</h2><p>카페24 관리자 → 상품 → 상품 엑셀 관리에서 내려받은 파일이나, 첫 줄이 열 이름인 CSV 파일을 고르세요.</p></div>
+    <button type="button" class="button" id="close-csv" aria-label="CSV에서 상품 불러오기 닫기">닫기</button>
+  </header>
+  <div class="csv-body-wrap">
+    <h3>1. 파일 고르기</h3>
+    <div class="actions"><button type="button" class="button primary" id="csv-pick">CSV 파일 고르기</button><input type="file" id="csv-file" accept=".csv,.txt,text/csv" hidden>
+      <input type="file" id="csv-photos" accept="image/jpeg,image/png,image/webp" multiple hidden></div>
+    <p id="csv-status" class="hint" role="status">엑셀(.xlsx) 파일은 엑셀에서 "다른 이름으로 저장 → CSV"로 저장한 뒤 고르세요. 한글이 깨진 파일(EUC-KR)도 읽습니다.</p>
+    <div id="csv-body"></div>
+  </div>
+</dialog>
 <dialog id="ai-draft" aria-labelledby="ai-title">
   <header class="gallery-head">
     <div><h2 id="ai-title">AI 문구 초안</h2><p id="ai-product"></p></div>
@@ -139,5 +152,6 @@
 <script src="ai.js?v=20261214e"></script>
 <script src="ops.js?v=20261214e"></script>
 <script src="feedback.js?v=20261214e"></script>
+<script src="csv.js?v=20261214e"></script>
 </body>
 </html>
