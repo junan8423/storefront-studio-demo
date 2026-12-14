@@ -42,7 +42,7 @@ function StudioPromoKit(){
   }
   const has=p=>!!(p&&(p.hero||p.headline||p.kicker));
   const md=d=>d?Number(d.slice(5,7))+'.'+Number(d.slice(8,10)):'';
-  const period=e=>e.start||e.end?(md(e.start)||'')+(e.end?' – '+md(e.end):' 부터'):'';
+  const period=e=>!(e.start||e.end)?'':e.start&&e.start===e.end?md(e.start)+' 하루':(md(e.start)||'')+(e.end?(e.start?' – ':'')+md(e.end)+(e.start?'':'까지'):' 부터');
   function conditions(e){
     const p=e.promo||{};
     return [period(e),p.min,p.stack==='yes'?'중복 적용 가능':p.stack==='no'?'중복 적용 불가':'',p.limit].filter(Boolean);
@@ -78,7 +78,7 @@ function StudioPromoKit(){
     const p=e.promo;if(!p.benefits.some(b=>b.v))return '';
     const j=joiner(p);
     return '<div class="pv-stack-wrap"><ul class="pv-stack" aria-label="혜택 구성'+(p.stack==='no'?' (하나만 적용)':'')+'">'+
-      p.benefits.filter(b=>b.v).map((b,i)=>(i?'<li class="pv-join" aria-hidden="true">'+esc(j)+'</li>':'')+'<li class="pv-ben"><span>'+esc(b.t||'혜택')+'</span><b>'+esc(b.v)+'</b></li>').join('')+'</ul>'+
+      p.benefits.filter(b=>b.v).map((b,i)=>(i?'<li class="pv-join" aria-hidden="true">'+esc(j)+'</li>':'')+'<li class="pv-ben"><span>'+(i?'<span class="sr">'+(p.stack==='no'?'또는 ':'더하기 ')+'</span>':'')+esc(b.t||'혜택')+'</span><b>'+esc(b.v)+'</b></li>').join('')+'</ul>'+
       (p.final?'<p class="pv-final">'+esc(p.final)+'</p>':'')+
       (p.stack==='no'?'<p class="pv-note">위 혜택은 함께 적용되지 않습니다. 한 가지만 적용됩니다.</p>':'')+'</div>';
   }
@@ -96,7 +96,7 @@ function StudioPromoKit(){
     const won=n=>Number(n).toLocaleString('ko-KR')+'원';
     return '<table class="pv-price"><caption class="sr">구성별 행사 가격</caption><thead><tr><th scope="col">구성</th><th scope="col">정가</th><th scope="col">행사가</th></tr></thead><tbody>'+
       list.map(p=>'<tr><th scope="row">'+esc(p.name)+'</th><td>'+(p.listPrice?'<s>'+won(p.listPrice)+'</s>':'—')+'</td><td><b>'+won(p.price)+'</b>'+
-        (p.listPrice?' <span class="pv-rate">'+Math.round((1-p.price/p.listPrice)*100)+'%</span>':'')+'</td></tr>').join('')+'</tbody></table>';
+        (p.listPrice?' <span class="pv-rate"><span class="sr">할인율 </span>'+Math.round((1-p.price/p.listPrice)*100)+'%</span>':'')+'</td></tr>').join('')+'</tbody></table>';
   }
   // Key visual. opts: {href, image (src html), compact, today}
   function kv(e,ctx,opts={}){
@@ -119,8 +119,8 @@ function StudioPromoKit(){
     // Desktop only for type-led looks: the photo fills the empty half, the number stays the single hero.
     const media=look==='product'?'<div class="pv-media">'+(opts.image||'')+'</div>':opts.image&&['number','title','season','last'].includes(look)?'<div class="pv-media pv-side" aria-hidden="true">'+opts.image+'</div>':'';
     const extra=look==='calendar'?calendarHtml(esc,e,today):look==='price'?priceHtml(esc,e,ctx):'';
-    return '<section class="pv pv--'+look+(media&&look!=='product'?' has-side':'')+'"'+style(p)+' aria-label="'+esc(e.title||'이벤트')+' 키비주얼">'+media+
-      '<div class="pv-copy">'+body+(look==='last'?'':condP)+(look==='last'&&cond?'<p class="pv-cond">'+esc(conditions(e)[0]||'')+'</p>':'')+count+button+'</div>'+extra+'</section>';
+    return '<section class="pv pv--'+look+(media&&look!=='product'?' has-side':'')+'"'+style(p)+' aria-label="'+esc(e.title||'이벤트')+' 행사 안내">'+media+
+      '<div class="pv-copy">'+body+(look==='last'?'':condP)+(look==='last'&&cond&&!count?'<p class="pv-cond">'+esc(conditions(e)[0]||'')+'</p>':'')+count+button+'</div>'+extra+'</section>';
   }
   // Coupon card: the coupon itself is the hero; how to get it stays on the same card.
   function coupon(e,ctx,buttonHtml){
@@ -168,7 +168,7 @@ function StudioPromoKit(){
     const two=n=>String(n).padStart(2,'0');
     const tick=()=>{let live=0;clocks.forEach(el=>{const ms=new Date(el.dataset.pvEnd).getTime()-Date.now(),b=el.querySelector('[data-pv-clock]');
       if(!b)return;if(ms<=0){b.textContent='종료';return;}live++;
-      const s=Math.floor(ms/1000);b.textContent=two(Math.floor(s/3600))+':'+two(Math.floor(s/60)%60)+':'+two(s%60);});
+      const s=Math.floor(ms/1000),h=Math.floor(s/3600);b.textContent=(h>=24?Math.floor(h/24)+'일 ':'')+two(h%24)+':'+two(Math.floor(s/60)%60)+':'+two(s%60);});
       if(live&&root.isConnected)setTimeout(tick,1000);};
     tick();
   }
@@ -200,7 +200,7 @@ function StudioPromoKit(){
 .pv--product .pv-cta{background:var(--pv);color:var(--pv-on)}
 .pv-side{display:none}
 .pv-count{display:flex;align-items:center;gap:10px;margin-top:6px;font-weight:700}
-.pv-count b{font:800 1.5rem/1 var(--heading);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pv-count b{font:800 1.5rem/1 var(--heading);font-variant-numeric:tabular-nums;min-width:6ch;letter-spacing:-.02em}
 .pv-cal{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
 .pv-day{position:relative;display:grid;gap:6px;padding:12px;border-radius:var(--rMd);background:color-mix(in srgb,var(--pv-on) 12%,transparent)}
 .pv-day.is-today{background:var(--pv-on);color:var(--pv)}
@@ -208,7 +208,7 @@ function StudioPromoKit(){
 .pv-date b{font:900 1.375rem/1 var(--heading);letter-spacing:-.03em}.pv-date small{margin-left:4px;font-weight:700;font-size:.75rem}
 .pv-what{font-weight:700;font-size:.875rem;line-height:1.35}
 .pv-day em{position:absolute;top:10px;right:10px;font-style:normal;font-size:.6875rem;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--pv);color:var(--pv-on)}
-.pv-price{width:100%;border-collapse:collapse;background:var(--surface);color:var(--ink);border-radius:var(--rMd);overflow:hidden;font-size:.9375rem}
+.pv-price{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--surface);color:var(--ink);border-radius:var(--rMd);overflow:hidden;font-size:.9375rem}
 .pv-price th,.pv-price td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left}
 .pv-price thead th{font-size:.8125rem;color:var(--muted);font-weight:700}
 .pv-price td{white-space:nowrap}.pv-price td:last-child{text-align:right}
@@ -233,11 +233,12 @@ function StudioPromoKit(){
 .pv-final{font-weight:800;font-size:1rem}
 .pv-note{font-size:.8125rem;color:var(--muted)}
 .pv-badge{--pv:var(--accent);--pv-on:var(--onAccent);position:absolute;left:8px;bottom:8px;z-index:1;padding:3px 8px;border-radius:999px;background:var(--pv);color:var(--pv-on);font-size:.75rem;font-weight:800;line-height:1.4}
-.pv-strip{display:flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:0 4px 0 12px;background:var(--ink);color:var(--page);font-size:.8125rem;font-weight:700}
-.pv-strip a,.pv-strip-t{flex:1;min-width:0;display:block;line-height:40px;min-height:40px;color:inherit;text-decoration:none;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-strip{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 4px 0 12px;background:var(--ink);color:var(--page);font-size:.8125rem;font-weight:700}
+.pv-strip a,.pv-strip-t{flex:1;min-width:0;display:block;line-height:44px;min-height:44px;color:inherit;text-decoration:none;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv-strip a:hover{text-decoration:underline}
 .pv-strip-t{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;text-align:center}
-.pv-strip button[data-action=hide-strip]{flex:none;display:grid;place-items:center;width:44px;height:40px;border:0;background:transparent;color:inherit;font-size:1.125rem;cursor:pointer}
+.pv-strip button[data-action=hide-strip]{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:0;background:transparent;color:inherit;font-size:1.125rem;cursor:pointer;transition:background-color .15s}
+.pv-strip button[data-action=hide-strip]:hover{background:color-mix(in srgb,var(--page) 16%,transparent)}
 .pv-strip button:focus-visible,.pv-strip a:focus-visible{outline:2px solid var(--page);outline-offset:-3px}
 @media (min-width:760px){
   .pv{grid-template-columns:minmax(0,1fr)}
