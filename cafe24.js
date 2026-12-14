@@ -159,70 +159,100 @@ https://support.cafe24.com/hc/ko/articles/8469945418137
 `;
   return [['main-section.html',fragment],['README.txt','\ufeff'+guide],...files];
 }
-// Product description fragments for the Cafe24 product editor. Inline styles only, because
-// the description editor may strip style blocks; rows wrap on their own on small screens.
+// Product description fragments for the Cafe24 product editor. Following the delivery rule, each product
+// gets its own HTML fragment and every product shares one common CSS file registered once in the skin.
+// The sections come from sections.js, so the fragment matches the dashboard preview.
+function scopeCss(css,prefix){
+  let out='',depth=0,i=0;
+  while(i<css.length){
+    const open=css.indexOf('{',i),close=css.indexOf('}',i);
+    if(open<0&&close<0){out+=css.slice(i);break;}
+    if(close>=0&&(open<0||close<open)){out+=css.slice(i,close+1);depth--;i=close+1;continue;}
+    const head=css.slice(i,open);
+    if(/^\s*@/.test(head))out+=head+'{';
+    else if(depth>0&&/^\s*(?:from|to|\d+%)/.test(head))out+=head+'{';
+    else out+=head.split(',').map(sel=>{const t=sel.trim();return t?sel.replace(t,prefix+' '+t):sel;}).join(',')+'{';
+    if(/^\s*@/.test(head))depth++;else depth++;
+    i=open+1;
+  }
+  return out;
+}
+function detailCommonCss(p){
+  const t=api.tokens(p),kit=api.sections;
+  const vars=['page','surface','wash','ink','muted','line','accent','onAccent','focus','danger','success','heading','headingWeight','body','rSm','rMd','rLg','rBtn']
+    .map(k=>'--'+k+':'+t[k]+';').join('')+'--titleScale:'+t.titleScale+';';
+  return '/* Storefront Studio · 상품 상세 공통 CSS · '+p.brand.replace(/[<>*]/g,'')+'\n   스킨에 한 번만 등록합니다. 상품마다 붙여 넣는 HTML은 이 파일의 클래스를 씁니다. */\n'+
+    '.sf-detail{'+vars+'max-width:860px;margin:0 auto;padding:24px 16px 56px;color:var(--ink);background:var(--page);font:16px/1.7 var(--body);text-align:left;word-break:keep-all;overflow-wrap:anywhere}\n'+
+    '.sf-detail *,.sf-detail *::before,.sf-detail *::after{box-sizing:border-box}\n.sf-detail>.sx:first-child{margin-top:0}\n.sf-detail .sf-lead{margin:0 0 32px;text-align:center;font:var(--headingWeight) 24px/1.45 var(--heading)}\n'+
+    scopeCss(kit.css,'.sf-detail');
+}
 function cafeDetailFiles(project){
-  const p=api.normalize(project),t=api.tokens(p);
-  const layout=p.detailTemplate,concept=layout.split('-')[0];
+  const p=api.normalize(project),kit=api.sections;
+  const layout=p.detailTemplate;
   const root='web/upload/studio-'+(p.id||'home').slice(0,36)+'/detail/';
   const files=[],pages=[],docs=[];
   const safe=s=>esc(s).replaceAll('{','&#123;').replaceAll('}','&#125;');
-  const text=s=>s?s.split(/\n{2,}/).map(part=>'<p style="margin:0 0 12px;color:'+t.muted+';white-space:normal">'+safe(part).replaceAll('\n','<br>')+'</p>').join(''):'';
-  const title=(s,size)=>s?'<h3 style="margin:0 0 10px;color:'+t.ink+';font:'+t.headingWeight+' '+size+'/1.35 '+t.heading+'">'+safe(s)+'</h3>':'';
   const kind=api.industries[p.industry];
+  const faqItems=text=>String(text||'').split(/\n{2,}/).map(b=>b.split('\n')).map(([q,...a])=>({t:q,d:a.join('\n')})).filter(x=>x.t);
   p.products.filter(x=>x.name.trim()).forEach((product,index)=>{
     const slug=String(index+1).padStart(2,'0')+'-'+(product.id.replace(/[^a-z0-9-]/gi,'').slice(0,40)||'product');
-    const img=(data,n,alt,style)=>{
-      if(!data)return '';
+    const seen=new Map();
+    const ctx={esc:safe,preview:false,cta:label=>'<a href="#">'+safe(label)+'</a>',src:data=>{
+      if(seen.has(data))return seen.get(data);
       const ext=data.slice(5,data.indexOf(';')).split('/')[1].replace('jpeg','jpg');
-      const file=root+slug+'-'+n+'.'+ext;
+      const file=root+slug+'-'+(seen.size+1)+'.'+ext;
       files.push([file,Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0))]);
-      return '<img src="/'+file+'" alt="'+safe(alt)+'" style="display:block;width:100%;height:auto;'+(style||'')+'">';
+      seen.set(data,'/'+file);return '/'+file;
+    }};
+    // Free sections that follow the template take the template's arrangement here too.
+    const list=[];let run=[];
+    const flush=()=>{
+      if(!run.length)return;
+      if(layout==='use-a')list.push({type:'howto',v:'c',items:run.map(b=>({t:b.title,d:b.text,image:b.image}))});
+      else if(layout==='use-b')list.push({type:'features',v:'b',items:run.map(b=>({t:b.title,d:b.text,image:b.image}))});
+      else run.forEach((b,k)=>list.push({...b,v:layout==='story-b'?(k%2?'c':'b'):'a'}));
+      run=[];
     };
-    const blocks=product.blocks.filter(b=>b.title||b.text||b.image);
-    const photo=(b,i,style)=>img(b.image,i+1,b.title||product.name+' 상세 사진 '+(i+1),style);
-    const radius='border-radius:'+t.rMd+';';
-    let body='';
-    if(concept==='story'&&layout==='story-a'){
-      body=blocks.map((b,i)=>'<div style="margin:0 0 56px;text-align:center">'+photo(b,i,radius)+'<div style="max-width:600px;margin:20px auto 0">'+title(b.title,'26px')+text(b.text)+'</div></div>').join('');
-    }else if(layout==='story-b'){
-      body=blocks.map((b,i)=>'<div style="display:flex;flex-wrap:wrap;'+(i%2?'flex-direction:row-reverse;':'')+'gap:24px;align-items:center;margin:0 0 48px">'+
-        (b.image?'<div style="flex:1 1 280px">'+photo(b,i,radius)+'</div>':'')+'<div style="flex:1 1 280px">'+title(b.title,'22px')+text(b.text)+'</div></div>').join('');
-    }else if(concept==='gallery'){
-      body='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax('+(layout==='gallery-a'?'100%':'260px')+',1fr));gap:16px">'+blocks.map((b,i)=>'<div>'+photo(b,i,radius+(layout==='gallery-b'?'aspect-ratio:4/3;object-fit:cover;':''))+
-        (b.title||b.text?'<div style="padding:12px 0 8px">'+title(b.title,'18px')+text(b.text)+'</div>':'')+'</div>').join('')+'</div>';
-    }else if(layout==='use-a'){
-      body='<ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:24px">'+blocks.map((b,i)=>'<li>'+photo(b,i,radius+'margin-bottom:12px;aspect-ratio:4/3;object-fit:cover;')+
-        '<span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:'+t.accent+';color:'+t.onAccent+';font-weight:700;margin-bottom:8px">'+(i+1)+'</span>'+title(b.title,'18px')+text(b.text)+'</li>').join('')+'</ol>';
-    }else if(layout==='use-b'){
-      body='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px">'+blocks.map((b,i)=>'<div style="border:1px solid '+t.line+';'+radius+'overflow:hidden;background:#fff">'+photo(b,i,'aspect-ratio:4/3;object-fit:cover;')+
-        '<div style="padding:16px 18px">'+title(b.title,'18px')+text(b.text)+'</div></div>').join('')+'</div>';
-    }else{
-      body=blocks.map((b,i)=>'<div style="margin:0 0 40px">'+photo(b,i,radius+'margin-bottom:16px;')+title(b.title,'20px')+text(b.text)+'</div>').join('');
+    for(const s of product.sections){if(s.type==='free'&&s.v==='auto')run.push(s);else{flush();list.push(s);}}
+    flush();
+    for(const [key,label] of Object.entries(kind.sections)){
+      if(!product[key])continue;
+      list.push(key==='faq'?{type:'faq',v:'a',title:label,items:faqItems(product[key])}:{type:'text',v:'b',title:label,text:product[key]});
     }
-    const sections=Object.entries(kind.sections).filter(([key])=>product[key]&&key!=='faq').map(([key,label])=>
-      '<div style="padding:20px 0;border-top:1px solid '+t.line+'">'+title(label,'18px')+text(product[key])+'</div>').join('');
-    const faq=product.faq?'<div style="padding:20px 0;border-top:1px solid '+t.line+'">'+title(kind.sections.faq||'자주 묻는 질문','18px')+text(product.faq)+'</div>':'';
-    const sizeGuide=product.sizeGuide?'<div style="padding:20px 0;border-top:1px solid '+t.line+'">'+title(api.infoLabels.sizeGuide,'18px')+text(product.sizeGuide)+'</div>':'';
-    const html='<!-- Storefront Studio product description: '+safe(product.name)+' -->\n'+
-      '<div class="sf-detail" style="max-width:860px;margin:0 auto;padding:24px 16px;color:'+t.ink+';font:16px/1.7 '+t.body+';word-break:keep-all;overflow-wrap:anywhere;text-align:left">\n'+
-      (body||'')+(sections||faq||sizeGuide?'<div style="margin-top:24px">'+sections+sizeGuide+faq+'</div>':'')+'\n</div>\n';
-    pages.push([slug,product.name,blocks.length,!!(body||sections||faq||sizeGuide)]);
+    if(product.sizeGuide)list.push({type:'text',v:'b',title:api.infoLabels.sizeGuide,text:product.sizeGuide});
+    const body=list.map((s,i)=>kit.render(s,ctx,i)).filter(Boolean);
+    const missing=product.sections.map((s,i)=>[i,kit.missing(s)]).filter(([,m])=>m.length);
+    const html='<!-- Storefront Studio product description: '+safe(product.name)+' -->\n<!-- 공통 CSS(detail/common.css)를 스킨에 먼저 등록해야 모양이 나옵니다. -->\n'+
+      '<div class="sf-detail sf-'+layout+'">\n'+body.join('\n')+'\n</div>\n';
+    pages.push([slug,product.name,body.length,missing]);
     docs.push(['detail/'+slug+'.html',html]);
   });
   const template=api.detailTemplates.find(x=>x.id===layout);
   const guide=`카페24 상품 상세 설명 적용 안내
 ${p.brand} · ${template.name}
 
-1. ${files.some(([path])=>path.startsWith('web/'))?'압축을 풀고 '+root+' 안의 사진을 카페24 파일 관리에서 /'+root+' 경로로 올리세요. 경로를 바꾸면 HTML 파일의 사진 주소도 같이 바꾸세요.':'올릴 사진이 없습니다. 상품 탭에서 스토리 블록에 사진을 넣으면 함께 저장됩니다.'}
-2. 상품 관리 → 상품 수정 → 상품 상세 설명에서 HTML 입력으로 바꾼 뒤, 해당 상품의 detail 폴더 파일 내용을 붙여 넣으세요. PC와 모바일 상세 설명을 따로 쓰는 경우 두 곳에 모두 넣으세요.
-3. 가격, 옵션, 구매 버튼, 상품 정보 고시, 배송·교환 안내는 이 파일에 넣지 않았습니다. 카페24 상품 정보와 공통 정보 설정을 쓰세요.
-4. 서체는 쇼핑몰 스킨 서체를 따르며, 스킨에 없으면 기본 서체로 보입니다. 저장 후 PC와 모바일 상품 화면에서 사진, 줄바꿈, 간격을 확인하세요.
+이 ZIP은 "페이지별 적용 안내 + 공통 CSS" 방식입니다. 스킨 코드를 바꾸지 않습니다.
+
+1. 공통 CSS 등록 (한 번만)
+   디자인 관리 → 디자인 편집 → 사용 중인 스킨을 복사한 편집용 스킨에서 공통 CSS 파일(예: /css/module/layout/common.css 또는 스킨의 공통 CSS)을 엽니다.
+   detail/common.css 내용을 파일 맨 아래에 붙여 넣고 저장합니다. PC와 모바일 스킨을 따로 쓰면 두 스킨에 모두 넣습니다.
+   모든 규칙이 .sf-detail 안쪽에만 적용되므로 기존 스킨 화면은 바뀌지 않습니다.
+2. 사진 올리기
+   ${files.length?'압축을 풀고 '+root+' 안의 사진을 카페24 파일 관리(FTP 또는 웹FTP)에서 /'+root+' 경로로 올리세요. 경로를 바꾸면 HTML 파일의 사진 주소도 같이 바꾸세요.':'올릴 사진이 없습니다. 상품 탭에서 상세 섹션에 사진을 넣으면 함께 저장됩니다.'}
+3. 상품별 상세 설명 붙여 넣기 (상품마다)
+   상품 관리 → 상품 수정 → 상품 상세 설명에서 HTML 입력으로 바꾼 뒤, 아래 목록의 해당 detail 파일 내용을 붙여 넣습니다.
+   PC와 모바일 상세 설명을 따로 쓰면 두 곳에 모두 넣습니다.
+4. 확인
+   저장 후 PC와 모바일 상품 화면에서 사진, 줄바꿈, 표의 가로 넘김, 펼침형 질문을 확인합니다.
+   편집기가 동영상(iframe)을 지우면 동영상 섹션은 영상 주소 대신 사진으로 바꿔 내보내세요.
+   가격, 옵션, 구매 버튼, 상품 정보 고시, 배송·교환 안내는 이 파일에 넣지 않았습니다. 카페24 상품 정보와 공통 정보 설정을 씁니다.
+   서체는 스킨 서체를 따릅니다. 스킨에 브랜드 서체가 없으면 기본 서체로 보입니다.
 
 상품별 파일
-${pages.map(([slug,name,count,filled])=>'- detail/'+slug+'.html · '+name+' · 스토리 블록 '+count+'개'+(filled?'':' (내용 없음)')).join('\n')}
+${pages.map(([slug,name,count,missing])=>'- detail/'+slug+'.html · '+name+' · 섹션 '+count+'개'+(count?'':' (내용 없음)')+
+  (missing.length?'\n  납품 전 확인: '+missing.map(([i,m])=>(i+1)+'번 '+m.join(', ')).join(' / '):'')).join('\n')}
 `;
-  return [['README.txt','\ufeff'+guide],...docs,...files];
+  return [['README.txt','\ufeff'+guide],['detail/common.css',detailCommonCss(p)],...docs,...files];
 }
 document.addEventListener('click',event=>{
   if(event.target.id!=='export-cafe-detail')return;

@@ -120,6 +120,22 @@
     <div id="ai-result" class="ai-result" aria-live="polite"><p class="hint">요청문을 Claude 새 대화(claude.ai 또는 Claude Code)에 붙여 넣고, 받은 답을 왼쪽 2번 칸에 붙여 넣으면 여기에 초안과 광고 표현 검사 결과가 나옵니다.</p></div>
   </div>
 </dialog>
+<dialog id="sx-picker" aria-labelledby="sx-picker-title">
+  <header class="gallery-head">
+    <div><h2 id="sx-picker-title">상세 섹션 추가</h2><p>왼쪽에서 유형을 고르면 오른쪽에 모양별 예시가 나옵니다. 예시의 문구와 숫자는 모양 확인용이며 추가할 때는 빈 칸으로 들어갑니다.</p></div>
+    <button type="button" class="button" id="sxp-close" aria-label="상세 섹션 추가 닫기">닫기</button>
+  </header>
+  <div class="sxp-body">
+    <div class="sxp-side">
+      <label class="field" for="sxp-search">유형 찾기<input id="sxp-search" type="search" autocomplete="off" placeholder="예) 후기, 비교, 성분"></label>
+      <nav id="sxp-nav" class="sxp-nav" aria-label="섹션 유형"></nav>
+    </div>
+    <div class="sxp-view">
+      <div class="sxp-info"><h3 id="sxp-name"></h3><div id="sxp-desc" class="hint"></div><div id="sxp-actions" class="sxp-actions"></div></div>
+      <iframe id="sxp-frame" title="섹션 모양 예시"></iframe>
+    </div>
+  </div>
+</dialog>
 <dialog id="details" aria-labelledby="details-title">
   <header class="gallery-head">
     <div><h2 id="details-title">상세 템플릿 선택</h2><p>상품 상세 화면의 구성을 고릅니다. 모든 상품에 같이 적용되고, 구매 영역·옵션·상품 정보 고시는 그대로 남습니다.</p></div>
@@ -140,6 +156,7 @@
     </div>
   </section>
 </dialog>
+<script src="sections.js?v=20261214f"></script>
 <script src="engine.js?v=20261214f"></script>
 <script src="sample.js?v=20261214f"></script>
 <script src="rules.js?v=20261214f"></script>
@@ -155,5 +172,6 @@
 <script src="feedback.js?v=20261214f"></script>
 <script src="csv.js?v=20261214f"></script>
 <script src="ads.js?v=20261214f"></script>
+<script src="sections-ui.js?v=20261214f"></script>
 </body>
 </html>

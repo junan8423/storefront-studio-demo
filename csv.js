@@ -169,7 +169,7 @@
       status.textContent='사진 줄이는 중… '+(i+1)+' / '+take.length;
       try{take[i].image=await resizedImage(files[i]);linked++;}catch{}
     }
-    const fresh=take.map(({imageKey,code,...p})=>({...p,id:uid(),blocks:[]}));
+    const fresh=take.map(({imageKey,code,...p})=>({...p,id:uid(),sections:[]}));
     project.products=[...keep,...fresh];
     productId=fresh[0]?.id||productId;
     log(project,'CSV 상품 '+fresh.length+'개 '+(mode==='replace'?'교체':'추가'));

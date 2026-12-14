@@ -156,22 +156,6 @@ function renderPreview(){
   const project=active(),product=tab==='catalog'&&project.products.find(p=>p.id===productId&&p.name.trim());
   frame.srcdoc=api.build(project,product?{route:'#p/'+product.id}:{});
 }
-// Story blocks: up to eight per product, shown by the detail template.
-function renderBlocks(project,product){
-  const blocks=product.blocks||(product.blocks=[]);
-  const t=api.detailTemplates.find(item=>item.id===project.detailTemplate);
-  return '<details open id="blocks"><summary>스토리 블록 · '+blocks.length+' / 8</summary>'+
-    '<p class="hint">'+esc(t.name)+' 상세 템플릿에 나오는 사진, 소제목, 본문입니다. 권장 순서: '+esc(t.guide.join(' → '))+'. 후기나 순위처럼 근거가 필요한 내용은 확인된 것만 적으세요.</p>'+
-    '<div class="ai-entry"><button type="button" class="button" id="ai-open">AI 문구 초안</button><small>상품 정보로 요청문을 만들어 Claude 대화창에서 초안을 받고, 답을 붙여 넣어 블록에 넣습니다.</small></div>'+
-    blocks.map((b,i)=>'<fieldset class="block-item"><legend>블록 '+(i+1)+'</legend>'+
-      field('block-'+i+'-title','소제목',b.title,{max:80,placeholder:t.guide[i]||''})+
-      field('block-'+i+'-text','본문',b.text,{area:true,max:1200})+
-      assetField('block-'+i,'사진',b.image,'JPG, PNG, WebP · 최대 12 MB · 긴 변 1600px로 줄여 저장')+
-      '<div class="block-tools"><button type="button" class="button" data-block-move="'+i+'" data-dir="-1"'+(i?'':' disabled')+' aria-label="블록 '+(i+1)+' 위로">↑ 위로</button>'+
-      '<button type="button" class="button" data-block-move="'+i+'" data-dir="1"'+(i<blocks.length-1?'':' disabled')+' aria-label="블록 '+(i+1)+' 아래로">↓ 아래로</button>'+
-      '<button type="button" class="button danger" data-block-remove="'+i+'" aria-label="블록 '+(i+1)+' 삭제">삭제</button></div></fieldset>').join('')+
-    '<button type="button" class="button" id="add-block"'+(blocks.length>=8?' disabled':'')+'>＋ 블록 추가'+(blocks.length<8&&t.guide[blocks.length]?' · '+esc(t.guide[blocks.length]):'')+'</button></details>';
-}
 function resizedImage(file){
   return createImageBitmap(file).then(bitmap=>{
     const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
@@ -240,7 +224,7 @@ function renderCatalog(project){
     '<details open><summary>상품 정보 고시 · '+esc(kind.label)+'</summary>'+
     '<p class="hint">상세 화면 아래 표로 나갑니다. 비워 둔 항목은 미리보기에만 [콘텐츠 필요]로 보이고 납품 HTML에서는 빠집니다. 인증 번호 등은 실제 서류와 대조해 입력하세요.</p>'+
     kind.info.map(key=>field(key,api.infoLabels[key],product[key],{area:key==='sizeGuide'||key==='warranty'||key==='allergen',max:600})).join('')+'</details>'+
-    renderBlocks(project,product)+
+    (window.StudioSectionsUI?StudioSectionsUI.render(project,product):'')+
     '<details open><summary>상품 상세 콘텐츠</summary>'+Object.entries(kind.sections).map(([name,label])=>field(name,label,product[name],{area:true,max:1600})).join('')+'</details>'+
     '<button type="button" class="button danger" id="remove-product">이 상품 삭제</button>';
 }
@@ -329,33 +313,9 @@ document.addEventListener('click',event=>{
     return;
   }
   if(button.dataset.removeImage){
-    const block=/^block-(\d)$/.exec(button.dataset.removeImage);
-    if(block)editorRecord(project).blocks[+block[1]].image='';
-    else editorRecord(project)[button.dataset.removeImage]='';
+    editorRecord(project)[button.dataset.removeImage]='';
     renderEditor();refreshRecord(project);
     editor.querySelector('input[type=file]')?.focus();
-  }
-  const product=tab==='catalog'&&project.products.find(item=>item.id===productId);
-  if(product&&(button.id==='add-block'||button.dataset.blockMove||button.dataset.blockRemove)){
-    const blocks=product.blocks||(product.blocks=[]);
-    let focus='';
-    if(button.id==='add-block'&&blocks.length<8){blocks.push({title:'',text:'',image:''});focus='field-block-'+(blocks.length-1)+'-title';}
-    if(button.dataset.blockMove){
-      const i=+button.dataset.blockMove,j=i+Number(button.dataset.dir);
-      if(j<0||j>=blocks.length)return;
-      [blocks[i],blocks[j]]=[blocks[j],blocks[i]];
-      focus=button.dataset.dir==='-1'&&j===0||button.dataset.dir==='1'&&j===blocks.length-1?'field-block-'+j+'-title':'';
-      if(!focus)focus='[data-block-move="'+j+'"][data-dir="'+button.dataset.dir+'"]';
-    }
-    if(button.dataset.blockRemove){
-      const i=+button.dataset.blockRemove;
-      if((blocks[i].title||blocks[i].text||blocks[i].image)&&!window.confirm('블록 '+(i+1)+'을 삭제할까요?'))return;
-      blocks.splice(i,1);focus='add-block';
-    }
-    renderEditor();refreshRecord(project);
-    const target=focus.startsWith('[')?editor.querySelector(focus):byId(focus);
-    (target||byId('add-block'))?.focus();
-    return;
   }
   if(button.id==='new-product'&&project.products.length<40){
     const product={id:uid(),name:'',price:0};
@@ -413,12 +373,6 @@ editor.addEventListener('input',event=>{
     if(steps)steps.outerHTML=renderFlow(project);
     save(project);return;
   }
-  const block=/^block-(\d)-(title|text)$/.exec(field);
-  if(block){
-    const record=editorRecord(project);
-    if(record?.blocks?.[+block[1]]){record.blocks[+block[1]][block[2]]=value;refreshRecord(project);}
-    return;
-  }
   editorRecord(project)[field]=value;
   if(field==='industry'){
     log(project,'업종을 '+kindOf(project).label+'(으)로 변경');
@@ -446,21 +400,10 @@ editor.addEventListener('change',async event=>{
   const owner=active();
   const record=editorRecord(owner);
   const key=input.dataset.asset;
-  const block=/^block-(\d)$/.exec(key);
-  const limit=block?12:2;
+  const limit=2;
   if(!/^image\/(?:png|jpe?g|webp)$/i.test(file.type)||file.size>limit*1024*1024){
     report(limit+' MB 이하의 JPG, PNG, WebP 이미지를 선택하세요.','error');
     input.value='';return;
-  }
-  if(block){
-    try{
-      const target=record.blocks?.[+block[1]];
-      if(!target)return;
-      target.image=await resizedImage(file);
-      if(active()===owner){renderEditor();refreshRecord(owner);byId('image-'+key)?.focus();}
-      else save(owner);
-    }catch{report('이미지를 읽을 수 없습니다. 다른 파일을 선택하세요.','error');}
-    return;
   }
   try{
     const data=await fileAsDataUrl(file);

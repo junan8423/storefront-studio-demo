@@ -63,10 +63,8 @@
       at('name','상품명',product.name);
       at('benefit','구매 혜택',product.benefit);
       for(const [key,label] of Object.entries(kind.sections))at(key,label,product[key]);
-      (product.blocks||[]).forEach((block,i)=>{
-        at('block-'+i+'-title','스토리 블록 '+(i+1)+' 소제목',block.title);
-        at('block-'+i+'-text','스토리 블록 '+(i+1)+' 본문',block.text);
-      });
+      const kit=root.StudioSections;
+      if(kit)(product.sections||[]).forEach((section,i)=>kit.texts(kit.normalize(section),i).forEach(([label,text,field])=>at(field,'상세 '+label,text)));
     }
     return list.filter(([,,text])=>typeof text==='string'&&text.trim());
   }

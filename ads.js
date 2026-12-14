@@ -21,7 +21,7 @@
   const productOf=p=>{const list=named(p);return list.find(x=>x.id===settings(p).product)||list[0]||null;};
   const firstLine=text=>String(text||'').split(/\n|(?<=[.!?。])\s/)[0].trim();
   function copyOf(p,product){
-    const a=settings(p),block=(product?.blocks||[]).find(b=>b.title?.trim());
+    const a=settings(p),block=(product?.sections||[]).find(b=>b.title?.trim()&&b.type!=='spacer');
     const d={headline:(block?.title||p.headline||product?.name||p.brand||'').slice(0,60),
       sub:(product?.benefit||firstLine(product?.description)||firstLine(p.introduction)).slice(0,90),
       cta:'자세히 보기',campaign:'ad-'+today().slice(0,7)};
@@ -284,10 +284,11 @@
     const files=cafeDetailFiles({...p,detailTemplate:template,products:[product]});
     let html=(files.find(([path])=>path.startsWith('detail/'))||['',''])[1];
     let pictures=files.filter(([path])=>path.startsWith('web/'));
+    const css=(files.find(([path])=>path==='detail/common.css')||['',''])[1];
     if(folder){
       pictures=pictures.map(([path,bytes])=>{const moved=path.replace('/detail/','/'+folder+'/');html=html.replaceAll('"/'+path+'"','"/'+moved+'"');return [moved,bytes];});
     }
-    return {html,pictures};
+    return {html,pictures,css};
   }
   function inline({html,pictures}){
     for(const [path,bytes] of pictures)html=html.replaceAll('src="/'+path+'"','src="data:'+mimeOf(path)+';base64,'+base64(bytes)+'"');
@@ -296,7 +297,7 @@
   const leadOf=(p,product,version)=>version==='b'?(settings(p).bLead||copyOf(p,product).headline):(product.benefit||p.headline||'');
   function landingHtml(p,product,version){
     const a=settings(p),t=api.tokens(p);
-    const detail=inline(description(p,product,version==='b'?bTemplate(p):p.detailTemplate,''));
+    const desc=description(p,product,version==='b'?bTemplate(p):p.detailTemplate,''),detail=inline(desc);
     const lead=leadOf(p,product,version);
     const price=product.price>0?won(product.price):'',list=product.listPrice>product.price?won(product.listPrice):'';
     const json=value=>JSON.stringify(value).replace(/</g,'\\u003c');
@@ -308,15 +309,15 @@
     return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
       '<title>'+esc(product.name)+' | '+esc(p.brand)+'</title><meta name="robots" content="noindex">'+api.fontLinks(p)+
       '<style>'+api.fontRule(p)+'*{box-sizing:border-box}body{margin:0;background:'+t.page+';color:'+t.ink+';font:16px/1.7 '+t.body+';word-break:keep-all;overflow-wrap:anywhere}'+
-      'header{padding:14px 20px;border-bottom:1px solid '+t.line+';font:'+t.headingWeight+' 18px/1.3 '+t.heading+'}main{max-width:860px;margin:0 auto}'+
+      'body>header{padding:14px 20px;border-bottom:1px solid '+t.line+';font:'+t.headingWeight+' 18px/1.3 '+t.heading+'}main{max-width:860px;margin:0 auto}'+
       '.hero img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:'+t.wash+'}.hero-copy{padding:24px 20px 8px}'+
       'h1{margin:0 0 8px;font:'+t.headingWeight+' clamp(26px,6vw,36px)/1.3 '+t.heading+'}.lead{margin:0 0 12px;font-size:18px}'+
       '.price{margin:0;font-weight:700;font-size:20px}.price s{margin-left:8px;color:'+t.muted+';font-weight:400;font-size:16px}'+
-      'footer{padding:24px 20px;border-top:1px solid '+t.line+';color:'+t.muted+';font-size:14px;white-space:pre-line}.space{height:96px}'+
+      'body>footer{padding:24px 20px;border-top:1px solid '+t.line+';color:'+t.muted+';font-size:14px;white-space:pre-line}.space{height:96px}'+
       '.buy{position:fixed;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:'+t.surface+';border-top:1px solid '+t.line+'}'+
       '.buy strong{font-size:18px;white-space:nowrap}.buy a{flex:0 1 280px;display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 20px;border-radius:'+t.rBtn+';background:'+t.accent+';color:'+t.onAccent+';font-weight:700;text-decoration:none}'+
       '.buy a:focus-visible{outline:3px solid '+t.focus+';outline-offset:3px}'+
-      '@media (min-width:900px){.buy{padding-inline:calc(50vw - 410px)}.hero{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center;padding:32px 20px}.hero img{border-radius:'+t.rLg+'}}</style>'+pixel+'</head><body>'+
+      '@media (min-width:900px){.buy{padding-inline:calc(50vw - 410px)}.hero{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center;padding:32px 20px}.hero img{border-radius:'+t.rLg+'}}'+desc.css+'</style>'+pixel+'</head><body>'+
       '<header>'+esc(p.brand)+'</header><main><section class="hero">'+(product.image?'<img src="'+product.image+'" alt="'+esc(product.name)+'">':'')+
       '<div class="hero-copy"><h1>'+esc(product.name)+'</h1>'+(lead?'<p class="lead">'+esc(lead)+'</p>':'')+
       (price?'<p class="price">'+price+(list?'<s>'+list+'</s>':'')+'</p>':'')+'</div></section>'+detail+'</main>'+
@@ -331,8 +332,8 @@
   function cafeB(p,product){
     const t=api.tokens(p),d=description(p,product,bTemplate(p),'detail-b'),lead=leadOf(p,product,'b');
     const safe=s=>esc(s).replaceAll('{','&#123;').replaceAll('}','&#125;');
-    const top=lead?'<p style="margin:0 0 32px;text-align:center;color:'+t.ink+';font:'+t.headingWeight+' 24px/1.45 '+t.heading+'">'+safe(lead)+'</p>':'';
-    return {html:d.html.replace(/<div class="sf-detail"[^>]*>\n?/,open=>open+top),pictures:d.pictures};
+    const top=lead?'<p class="sf-lead">'+safe(lead)+'</p>':'';
+    return {html:d.html.replace(/<div class="sf-detail[^"]*"[^>]*>\n?/,open=>open+top),pictures:d.pictures,css:d.css};
   }
   function links(p,product){
     const a=settings(p),campaign=copyOf(p,product).campaign,rows=[];
@@ -368,7 +369,7 @@
       '2. 광고용 상세 A/B',
       '- A안: 지금 상세 ('+templateName(p.detailTemplate)+'), 첫 문구 "'+leadOf(p,product,'a')+'"',
       '- B안: '+templateName(bTemplate(p))+', 첫 문구 "'+leadOf(p,product,'b')+'"',
-      '- 방법 1. 카페24 안에서 비교: 상품을 복사해 진열하지 않는 B안 상품을 만들고, cafe24-b/detail.html 내용을 그 상품의 상세 설명(HTML)에 붙여 넣습니다. web/upload 폴더의 사진은 같은 경로로 올립니다. 두 상품 주소를 대시보드의 A안·B안 주소 칸에 넣으세요. 복사 상품은 재고·후기가 따로 쌓이므로 시험 기간에만 쓰세요.',
+      '- 방법 1. 카페24 안에서 비교: 상품을 복사해 진열하지 않는 B안 상품을 만들고, cafe24-b/detail.html 내용을 그 상품의 상세 설명(HTML)에 붙여 넣습니다. cafe24-b/common.css는 스킨 공통 CSS에 한 번만 등록합니다(상세 ZIP의 common.css를 이미 등록했다면 생략). web/upload 폴더의 사진은 같은 경로로 올립니다. 두 상품 주소를 대시보드의 A안·B안 주소 칸에 넣으세요. 복사 상품은 재고·후기가 따로 쌓이므로 시험 기간에만 쓰세요.',
       haveLanding?'- 방법 2. 독립 랜딩으로 비교: landing/a.html, landing/b.html을 웹에 올리고(카페24 파일 관리 등) 그 주소를 A안·B안 주소 칸에 넣습니다. "구매하러 가기"는 '+a.storeUrl+' 로 가며, 광고 꼬리표(utm_*, fbclid)를 그대로 넘깁니다.'
         :'- 방법 2. 독립 랜딩: 구매 버튼이 갈 카페24 상품 주소를 넣지 않아 랜딩 파일을 만들지 않았습니다.','',
       '3. 광고 링크 (광고마다 웹사이트 URL에 넣으세요)',
@@ -389,7 +390,7 @@
     const product=productOf(p),a=settings(p),list=findings(p,product);
     const files=await pngFiles(p);
     const b=cafeB(p,product);
-    files.push(['cafe24-b/detail.html',b.html],...b.pictures);
+    files.push(['cafe24-b/detail.html',b.html],['cafe24-b/common.css',b.css],...b.pictures);
     const haveLanding=!!a.storeUrl;
     if(haveLanding)files.push(['landing/a.html',landingHtml(p,product,'a')],['landing/b.html',landingHtml(p,product,'b')]);
     files.unshift(['광고-안내.txt',guide(p,product,list,haveLanding)]);

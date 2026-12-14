@@ -356,7 +356,7 @@ async function runAudit(project){
   const rows=[];
   try{
     const html=api.build(project);
-    const story=project.products.find(p=>p.name.trim()&&(p.blocks||[]).some(b=>b.title||b.text||b.image))?.id||'';
+    const story=project.products.find(p=>p.name.trim()&&(p.sections||[]).some(s=>window.StudioSections?.hasContent(StudioSections.normalize(s))))?.id||'';
     for(const width of Object.keys(heights)){
       if(signal.aborted)return;
       rows.push(await auditFrame(html,width,signal,story));
