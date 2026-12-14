@@ -3,8 +3,28 @@
 const api=window.StorefrontStudio;
 const byId=id=>document.getElementById(id);
 const stages={draft:'제작 중',review:'검수 중',delivered:'납품 완료'};
-const labels={description:'제품 소개 및 핵심 카피',ingredients:'주요 성분 및 특징',concerns:'피부 고민별 추천',
-  texture:'제형과 발림성',application:'사용 방법과 순서',routine:'스킨케어 루틴',faq:'자주 묻는 질문'};
+const kindOf=project=>api.industries[project.industry]||api.industries.other;
+const industryLabels=Object.fromEntries(Object.entries(api.industries).map(([key,kind])=>[key,kind.label]));
+const templateName=id=>api.templates.find(t=>t.id===id)?.name||id;
+// Samples other than YUNLU live in samples/<industry>.js and load only when needed.
+const sampleRequests={};
+function blankSample(){
+  return {brand:'내 스토어',industry:'other',products:['A','B','C','D'].map((letter,i)=>({id:'sample-'+letter.toLowerCase(),name:'상품 '+letter,category:'분류 '+(i%2+1),price:(i+1)*10000}))};
+}
+function loadSample(industry){
+  if(!Object.hasOwn(api.industries,industry))return Promise.reject(new Error('unknown industry'));
+  if(industry==='beauty')return Promise.resolve(window.YunluStudioSample);
+  if(industry==='other')return Promise.resolve(blankSample());
+  if(window.StudioSamples?.[industry])return Promise.resolve(window.StudioSamples[industry]);
+  sampleRequests[industry]??=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='samples/'+industry+'.js';
+    script.onload=()=>window.StudioSamples?.[industry]?resolve(window.StudioSamples[industry]):reject(new Error('sample missing'));
+    script.onerror=()=>{delete sampleRequests[industry];script.remove();reject(new Error('sample failed'));};
+    document.head.append(script);
+  });
+  return sampleRequests[industry];
+}
 const won=value=>Number(value||0).toLocaleString('ko-KR')+'원';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -152,7 +172,10 @@ function renderTemplateFields(project){
   return '<fieldset class="template-fields"><legend>'+esc(template.name)+' 전용 항목</legend>'+template.fields.map(key=>templateFields[key](project)).join('')+'</fieldset>';
 }
 function renderBrand(project){
-  return '<div class="field-row">'+field('brand','브랜드명',project.brand,{max:60})+
+  const kind=kindOf(project);
+  return '<div class="field-row">'+selectField('industry','업종',project.industry,industryLabels)+
+    '<p class="hint industry-hint">상품 입력 칸, 상품 정보 고시, 구매 옵션이 업종에 맞게 바뀝니다. 추천 템플릿: '+kind.templates.map(templateName).join(', ')+'</p></div>'+
+    '<div class="field-row">'+field('brand','브랜드명',project.brand,{max:60})+
     selectField('theme','색상 팔레트',project.theme,themeOptions(project))+'</div>'+
     field('headline','메인 헤드라인',project.headline,{area:true,max:160})+
     field('introduction','메인 소개',project.introduction,{area:true,max:1200})+
@@ -165,18 +188,26 @@ function renderBrand(project){
 }
 function renderCatalog(project){
   const product=project.products.find(item=>item.id===productId);
+  const kind=kindOf(project);
   const controls='<div class="product-line">'+(product?selectField('selectProduct','편집할 상품',product.id,
     Object.fromEntries(project.products.map((item,index)=>[item.id,item.name||'새 상품 '+(index+1)]))):'')+
-    '<button type="button" class="button" id="new-product"'+(project.products.length>=20?' disabled':'')+'>＋ 상품 추가</button></div>';
+    '<button type="button" class="button" id="new-product"'+(project.products.length>=40?' disabled':'')+'>＋ 상품 추가</button></div>';
   if(!product)return controls+'<p>등록된 상품이 없습니다. 상품을 추가해 스토어를 구성하세요.</p>';
   return controls+field('name','상품명',product.name,{max:100})+
-    '<div class="field-row">'+field('category','상품 유형',product.category,{max:60})+field('volume','용량 또는 규격',product.volume,{max:60})+'</div>'+
+    '<div class="field-row">'+field('category','상품 유형',product.category,{max:60})+field('volume',kind.volume,product.volume,{max:60})+'</div>'+
     '<div class="field-row">'+field('price','판매가 (원)',product.price,{type:'number',max:100000000})+
     field('listPrice','정가 (할인 전, 원)',product.listPrice||'',{type:'number',max:100000000,help:'판매가보다 높을 때만 할인율이 표시됩니다.'})+'</div>'+
     field('benefit','구매 혜택',product.benefit,{max:100,placeholder:'확정된 혜택이 있을 때만 입력하세요'})+
     '<label class="check"><input type="checkbox" data-field="soldOut"'+(product.soldOut?' checked':'')+'>품절로 표시하고 구매 중지</label>'+
     assetField('image','상품 이미지',product.image)+
-    '<details open><summary>상품 상세 콘텐츠</summary>'+Object.entries(labels).map(([name,label])=>field(name,label,product[name],{area:true,max:1600})).join('')+'</details>'+
+    '<details'+(kind.options.length||product.opt1?' open':'')+'><summary>구매 옵션</summary>'+
+    '<p class="hint">값은 쉼표로 나눕니다. 옵션이 있으면 고객이 고르기 전에는 장바구니에 담거나 구매할 수 없습니다.</p>'+
+    [1,2].map(n=>'<div class="field-row">'+field('opt'+n,'옵션 '+n+' 이름',product['opt'+n],{max:20,placeholder:kind.options[n-1]?'예) '+kind.options[n-1]:'예) 색상'})+
+      field('opt'+n+'Values','옵션 '+n+' 값',product['opt'+n+'Values'],{max:300,placeholder:(kind.options[n-1]||'색상')==='사이즈'?'S, M, L':'블랙, 화이트'})+'</div>').join('')+'</details>'+
+    '<details open><summary>상품 정보 고시 · '+esc(kind.label)+'</summary>'+
+    '<p class="hint">상세 화면 아래 표로 나갑니다. 비워 둔 항목은 미리보기에만 [콘텐츠 필요]로 보이고 납품 HTML에서는 빠집니다. 인증 번호 등은 실제 서류와 대조해 입력하세요.</p>'+
+    kind.info.map(key=>field(key,api.infoLabels[key],product[key],{area:key==='sizeGuide'||key==='warranty'||key==='allergen',max:600})).join('')+'</details>'+
+    '<details open><summary>상품 상세 콘텐츠</summary>'+Object.entries(kind.sections).map(([name,label])=>field(name,label,product[name],{area:true,max:1600})).join('')+'</details>'+
     '<button type="button" class="button danger" id="remove-product">이 상품 삭제</button>';
 }
 function renderHandoff(project){
@@ -261,7 +292,7 @@ document.addEventListener('click',event=>{
     renderEditor();refreshRecord(project);
     editor.querySelector('input[type=file]')?.focus();
   }
-  if(button.id==='new-product'&&project.products.length<20){
+  if(button.id==='new-product'&&project.products.length<40){
     const product={id:uid(),name:'',price:0};
     project.products.push(product);
     productId=product.id;
@@ -318,6 +349,10 @@ editor.addEventListener('input',event=>{
     save(project);return;
   }
   editorRecord(project)[field]=value;
+  if(field==='industry'){
+    log(project,'업종을 '+kindOf(project).label+'(으)로 변경');
+    refreshRecord(project);renderEditor();byId('field-industry').focus();return;
+  }
   if(tab==='handoff'&&field!=='shipping'){
     if(field==='cafeSequence'){
       byId('cafe-status').textContent='';

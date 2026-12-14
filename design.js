@@ -209,6 +209,9 @@ function contentNeeds(project){
   const named=project.products.filter(x=>x.name.trim());
   if(named.some(x=>!x.image))needs.push('상품 이미지 ('+named.filter(x=>!x.image).map(x=>x.name).slice(0,3).join(', ')+')');
   if(['editorial','lookbook','launch'].includes(project.template)&&!project.story)needs.push('브랜드 이야기');
+  const kind=api.industries[project.industry]||api.industries.other;
+  const missingInfo=named.filter(x=>kind.info.some(key=>!x[key]));
+  if(missingInfo.length)needs.push('상품 정보 고시 '+missingInfo.length+'개 상품 ('+kind.info.filter(key=>missingInfo.some(x=>!x[key])).map(key=>api.infoLabels[key]).slice(0,4).join(', ')+')');
   return needs;
 }
 function findings(project){
@@ -292,6 +295,10 @@ async function measure(key){
     first.click();
     await settle();
     inspect('상세','[data-buy]');
+    // Choose the first value of each purchase option, as a shopper would before buying.
+    for(const select of document.querySelectorAll('.buybox [data-option]')){
+      if(select.options.length>1){select.selectedIndex=1;select.dispatchEvent(new Event('change',{bubbles:true}));}
+    }
     const buy=[...document.querySelectorAll('[data-action=buy]')].find(visible);
     if(buy){
       buy.click();
@@ -368,7 +375,7 @@ function designRecord(input){
   const roleRows=[['page','bg','배경'],['surface','surface','면'],['wash','surface-muted','보조 배경'],['ink','text','본문'],['muted','muted','보조 글자'],['line','border','테두리'],
     ['accent','primary','강조 · 주요 버튼'],['accentHover','primary-hover','강조 눌림·올림'],['onAccent','on-primary','버튼 글자'],['focus','focus','초점 외곽선'],['danger','danger','할인·오류'],['success','success','완료']];
   return ['# '+title(p)+' · DESIGN.md','',
-    '- 방향 상태: '+status,'- 기록일: '+today(),'- 홈 템플릿: '+template.name+' ('+template.use+')','',
+    '- 방향 상태: '+status,'- 기록일: '+today(),'- 업종: '+(api.industries[p.industry]?.label||'기타'),'- 홈 템플릿: '+template.name+' ('+template.use+')','',
     '## 1. 브리프',...Object.entries(questions).map(([key,[name]])=>'- '+name+': '+(b[key]||'미정')),
     '', '## 2. 동종 쇼핑몰 레퍼런스','| 사이트 | 가져올 것 | 가져오지 않을 것 |','| --- | --- | --- |',
     ...b.references.map(r=>'| '+[r.source||'미정',r.take||'미정',r.omit||'미정'].map(x=>x.replace(/\|/g,'/').replace(/\n/g,' ')).join(' | ')+' |'),
