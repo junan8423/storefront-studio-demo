@@ -132,3 +132,12 @@ test('a lock is never shortened and expires on time', async () => {
   assert.strictEqual(await store.lockedUntil('a'), until);
   t += 600; assert.ok(await store.lockedUntil('a') < t);
 });
+test('allows same-origin calls from a preview deployment', async () => {
+  const { handler } = make();
+  const status = await new Promise(resolve => {
+    const res = { statusCode: 0, setHeader() {}, status(c) { this.statusCode = c; return this; }, json() { resolve(this.statusCode); }, end() { resolve(this.statusCode); } };
+    handler({ method: 'POST', body, headers: { origin: 'https://storefront-studio-demo-git-x.vercel.app', host: 'storefront-studio-demo-git-x.vercel.app', 'x-studio-code': 'team-code-0123456789', 'x-real-ip': '3.3.3.3' } }, res);
+  });
+  assert.strictEqual(status, 200);
+  assert.strictEqual((await call(handler, { origin: 'https://other.vercel.app' })).status, 403);
+});

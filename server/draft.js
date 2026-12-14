@@ -102,7 +102,9 @@ function clientKey(req) {
   return crypto.createHash('sha256').update(ip).digest('hex').slice(0, 32);
 }
 
-function allowedOrigin(origin, env) {
+// Listed origins, plus the deployment's own address (production or a preview URL) for same-origin calls.
+function allowedOrigin(origin, env, host) {
+  if (host && origin === 'https://' + host) return origin;
   const list = String(env.ALLOWED_ORIGINS || 'https://junan8423.github.io,https://storefront-studio-demo.vercel.app').split(',').map(s => s.trim()).filter(Boolean);
   return list.includes(origin) ? origin : '';
 }
@@ -124,7 +126,7 @@ function parseOutput(message) {
 function createHandler(deps) {
   return async function handler(req, res) {
     const env = deps.env;
-    const origin = allowedOrigin(String(req.headers.origin || ''), env);
+    const origin = allowedOrigin(String(req.headers.origin || ''), env, String(req.headers.host || ''));
     if (origin) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
