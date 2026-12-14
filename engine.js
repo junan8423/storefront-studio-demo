@@ -214,6 +214,8 @@
       address:clean(source.address,160),hours:clean(source.hours,400),phone:/^[0-9+\-() ]{0,20}$/.test(clean(source.phone,20))?clean(source.phone,20):'',
       mapUrl:/^https:\/\/[^\s"'<>]+$/i.test(map)?map:'',
       history,
+      feedback:Array.isArray(source.feedback)?source.feedback.slice(-300).map(x=>x&&typeof x==='object'?{id:clean(x.id,40),at:clean(x.at,40),author:clean(x.author,40),
+        where:clean(x.where,200),width:integer(x.width,10000),text:clean(x.text,1000),done:x.done===true}:null).filter(x=>x&&x.id&&x.text):[],
       updated:clean(source.updated,40), products:products.map((entry,index)=>{
         const product=entry && typeof entry==='object'?entry:{};
         let productId=id(product.id)||'product-'+(index+1);
@@ -1326,7 +1328,7 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
 `;
   function build(input,options={}) {
     const normalized=normalize(input);
-    const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,...data}=normalized;
+    const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,feedback,...data}=normalized;
     data.brand=data.brand||'내 스토어';
     data.products=data.products.filter(product=>product.name);
     data.startRoute=typeof options.route==='string'&&/^#p\/[a-z0-9-]{1,60}$/i.test(options.route)&&data.products.some(x=>'#p/'+x.id===options.route)?options.route:'';
