@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,"><title>Storefront Studio · 쇼핑몰 제작</title>
-<link rel="stylesheet" href="studio.css?v=20261214b">
+<link rel="stylesheet" href="studio.css?v=20261214c">
 </head>
 <body>
 <a class="skip" href="#workspace">제작 화면으로 이동</a>
@@ -29,6 +29,7 @@
       <section class="panel editor" id="edit" aria-label="프로젝트 편집">
         <header class="panel-head"><div><h2>스토어 편집</h2><p id="tip">브랜드와 상품 콘텐츠를 입력하세요.</p></div></header>
         <div class="template-bar"><div><small>홈 템플릿</small><strong id="template-name"></strong></div><button class="button" id="change-template" aria-haspopup="dialog" type="button">템플릿 변경</button></div>
+        <div class="template-bar"><div><small>상세 템플릿</small><strong id="detail-name"></strong></div><button class="button" id="change-detail" aria-haspopup="dialog" type="button">상세 변경</button></div>
         <div class="tabs" role="group" aria-label="편집 영역">
           <button type="button" data-tab="brief" aria-pressed="false">기획</button>
           <button type="button" data-tab="brand" aria-pressed="true">브랜드</button>
@@ -79,11 +80,32 @@
     <div class="try-stage"><iframe id="try-frame" title="선택한 홈 템플릿 체험" sandbox="allow-scripts"></iframe></div>
   </section>
 </dialog>
-<script src="engine.js?v=20261214b"></script>
-<script src="sample.js?v=20261214b"></script>
-<script src="design.js?v=20261214b"></script>
-<script src="studio.js?v=20261214b"></script>
-<script src="gallery.js?v=20261214b"></script>
-<script src="cafe24.js?v=20261214b"></script>
+<dialog id="details" aria-labelledby="details-title">
+  <header class="gallery-head">
+    <div><h2 id="details-title">상세 템플릿 선택</h2><p>상품 상세 화면의 구성을 고릅니다. 모든 상품에 같이 적용되고, 구매 영역·옵션·상품 정보 고시는 그대로 남습니다.</p></div>
+    <button type="button" class="button" id="close-details" aria-label="상세 템플릿 선택 닫기">닫기</button>
+  </header>
+  <section class="detail-pick">
+    <div class="try-panel">
+      <div id="detail-options" class="detail-options"></div>
+      <p class="hint" id="detail-source"></p>
+      <button type="button" class="button primary" id="apply-detail"></button>
+    </div>
+    <div class="detail-view">
+      <div class="devices" role="group" aria-label="상세 미리보기 폭">
+        <button type="button" data-detail-try="390" aria-pressed="true">모바일</button>
+        <button type="button" data-detail-try="1440" aria-pressed="false">PC</button>
+      </div>
+      <div class="try-stage"><iframe id="detail-frame" title="선택한 상세 템플릿 미리보기" sandbox="allow-scripts"></iframe></div>
+    </div>
+  </section>
+</dialog>
+<script src="engine.js?v=20261214c"></script>
+<script src="sample.js?v=20261214c"></script>
+<script src="design.js?v=20261214c"></script>
+<script src="studio.js?v=20261214c"></script>
+<script src="gallery.js?v=20261214c"></script>
+<script src="cafe24.js?v=20261214c"></script>
+<script src="detail.js?v=20261214c"></script>
 </body>
 </html>
