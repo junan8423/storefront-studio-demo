@@ -15,7 +15,7 @@
   let sample=null;
   const useSample=byId('use-sample');
   const industryPick=byId('industry-pick');
-  const settings=()=>({template:choice.id,...(creating||recommend.checked?{...choice.defaults,colors:{},bodyScale:'normal',titleScale:'normal'}:{})});
+  const settings=()=>({template:choice.id,industry,...(creating||recommend.checked?{...choice.defaults,colors:{},bodyScale:'normal',titleScale:'normal'}:{})});
   const fieldNames={leadProduct:'첫 화면 상품',eventStart:'행사 시작일',eventEnd:'행사 종료일',coupon:'쿠폰 문구',cycles:'배송 주기',subscribeDiscount:'정기배송 할인율',
     subscribeNote:'정기배송 조건',giftNote:'선물 포장 안내',address:'매장 주소',hours:'영업시간',phone:'전화번호',mapUrl:'지도 링크'};
 
@@ -64,7 +64,8 @@
   byId('industry-options').addEventListener('change',event=>{
     industry=event.target.value;
     renderGrid();
-    pickSample();
+    if(creating)pickSample();
+    else if(!detail.hidden)update();
   });
   function open(create){
     if(!active())return;
@@ -73,11 +74,11 @@
     listScroll=0;
     source=creating?null:active();
     industry=active().industry;
-    industryPick.hidden=!creating;
+    industryPick.hidden=false;
     byId('industry-options').querySelector('input[value="'+industry+'"]').checked=true;
     if(creating)pickSample();
     byId('templates-title').textContent=create?'새 프로젝트 시작':'홈 템플릿 변경';
-    byId('gallery-help').textContent=create?'업종을 고르면 맞는 템플릿을 먼저 보여 줍니다. 템플릿을 눌러 그 업종의 샘플로 미리 보세요.':'적용 전까지 현재 프로젝트는 유지됩니다. 상품과 기획 내용은 그대로 남습니다.';
+    byId('gallery-help').textContent=create?'업종을 고르면 맞는 템플릿을 먼저 보여 줍니다. 템플릿을 눌러 그 업종의 샘플로 미리 보세요.':'적용 전까지 현재 프로젝트는 유지됩니다. 업종을 바꾸면 상품 입력 칸과 상품 정보 고시가 바뀌고, 입력한 내용은 그대로 남습니다.';
     renderGrid();
     recommend.checked=creating;
     byId('style-option').hidden=creating;
@@ -139,7 +140,7 @@
       byId('field-audience').focus();
     }else if(active()===source){
       Object.assign(source,settings());
-      log(source,'홈 템플릿을 '+choice.name+'(으)로 변경'+(recommend.checked?', 추천 색·서체·반경 적용':''));
+      log(source,'홈 템플릿을 '+choice.name+'(으)로 변경'+(recommend.checked?', 추천 색·서체·반경 적용':'')+', 업종 '+api.industries[industry].label);
       refreshRecord(source);
       renderEditor();
       renderPreview();
