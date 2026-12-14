@@ -7,11 +7,12 @@ function wordingItem(item,showOwner){
   return '<li data-level="'+item.level+'"><strong>'+esc(item.levelLabel)+' · '+esc(item.category)+'</strong>'+
     '<span>'+(showOwner?esc(item.owner)+' · ':'')+esc(item.label)+': “'+esc(item.excerpt)+'” — <mark>'+esc(item.words.join(', '))+'</mark></span>'+
     '<small>'+esc(item.advice)+' 근거: '+esc(item.basis)+'</small>'+
-    '<button type="button" class="mini" data-goto-tab="'+t.tab+'" data-goto-product="'+esc(t.product||'')+'" data-goto-field="'+esc(t.field)+'">고칠 칸으로 이동</button></li>';
+    '<button type="button" class="mini" data-goto-tab="'+t.tab+'" data-goto-product="'+esc(t.product||'')+'" data-goto-event="'+esc(t.event||'')+'" data-goto-field="'+esc(t.field)+'"'+(t.input?' data-goto-input="'+esc(t.input)+'"':'')+'>고칠 칸으로 이동</button></li>';
 }
-// scope: 'brand' for the brand tab, a product id for the product tab.
+// scope: 'brand' or 'pages' for those tabs, a product id for the product tab.
+const inScope=(item,scope)=>scope==='brand'||scope==='pages'?item.target.tab===scope:item.target.product===scope;
 function wordingBox(project,scope){
-  const list=wording(project).filter(item=>scope==='brand'?item.target.tab==='brand':item.target.product===scope);
+  const list=wording(project).filter(item=>inScope(item,scope));
   const high=list.filter(item=>item.level==='high').length;
   return '<section id="wording-box" class="wording" data-scope="'+esc(scope)+'" aria-labelledby="wording-title" data-state="'+(high?'high':list.length?'check':'ok')+'">'+
     '<h3 id="wording-title">광고 표현 검사 · '+(list.length?list.length+'건'+(high?' (금지 가능성 '+high+')':''):'걸린 표현 없음')+'</h3>'+
@@ -31,10 +32,12 @@ function flagFields(){
   editor.querySelectorAll('[data-word-flag]').forEach(el=>{el.removeAttribute('data-word-flag');el.removeAttribute('aria-describedby');});
   if(!box||!active())return;
   const scope=box.dataset.scope;
-  for(const item of wording(active()).filter(x=>scope==='brand'?x.target.tab==='brand':x.target.product===scope)){
-    const input=byId('field-'+item.target.field);
+  for(const item of wording(active()).filter(x=>inScope(x,scope))){
+    const key=item.target.input||'field-'+item.target.field;
+    const input=byId(key);
     if(!input)continue;
-    const id='flag-'+item.target.field;
+    if(item.target.event&&window.StudioPagesUI&&StudioPagesUI.owner(active())?.id!==item.target.event)continue;
+    const id='flag-'+key;
     let note=byId(id);
     if(!note){
       note=document.createElement('small');note.id=id;note.className='word-flag';
@@ -60,10 +63,11 @@ document.addEventListener('click',event=>{
   if(!button)return;
   tab=button.dataset.gotoTab;
   if(button.dataset.gotoProduct)productId=button.dataset.gotoProduct;
+  if(button.dataset.gotoEvent)window.StudioPagesUI?.select(button.dataset.gotoEvent);
   renderEditor();renderPreview();
-  const target=byId('field-'+button.dataset.gotoField);
+  const target=byId(button.dataset.gotoInput||'field-'+button.dataset.gotoField);
   if(target){
-    target.closest('details')?.setAttribute('open','');
+    for(let d=target.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;
     target.scrollIntoView({block:'center'});
     target.focus({preventScroll:true});
   }

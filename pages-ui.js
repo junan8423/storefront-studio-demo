@@ -101,7 +101,7 @@
       rows(P.faqs,'faqs','질문',kit.LIMIT.faqs,(x,p)=>sel(p+'.cat','분류',x.cat,cats)+inp(p+'.q','질문',x.q,{max:160})+inp(p+'.a','답변',x.a,{area:true,max:1600,rows:3})));
     const inquiry=section('inquiry','1:1 문의 · 상품 Q&A','#pg/inquiry',inp('inquiryCats','문의 분류 (쉼표로 구분, 최대 8개)',P.inquiryCats,{max:120})+
       '<p class="hint">문의 화면은 시연용입니다. 실제 접수와 답변은 카페24 게시판(1:1 문의, 상품 Q&A)에서 합니다.</p>'+view('#pg/qna','상품 Q&A 미리보기'));
-    return '<p class="hint">쇼핑몰 운영에 필요한 공용 페이지입니다. 카페24로 납품할 때는 납품 탭의 "공용 페이지 ZIP"에 화면별 HTML, 공통 CSS, 적용 안내가 함께 들어갑니다.</p>'+
+    return (window.wordingBox?wordingBox(project,'pages'):'')+'<p class="hint">쇼핑몰 운영에 필요한 공용 페이지입니다. 카페24로 납품할 때는 납품 탭의 "공용 페이지 ZIP"에 화면별 HTML, 공통 CSS, 적용 안내가 함께 들어갑니다.</p>'+
       toggles+cs+events+benefit+review+notice+faq+inquiry;
   }
 
@@ -214,7 +214,7 @@
       changed(project,path==='events'?(eventId?'[data-pg-event="'+CSS.escape(eventId)+'"]':'[data-pg-act="add-event"]'):'[data-pg-act="add"][data-pg-path="'+path+'"]');
     }
   });
-  window.StudioPagesUI={render,owner:eventOf,route:project=>{
+  window.StudioPagesUI={render,owner:eventOf,select:id=>{eventId=id;route='#pg/event/'+id;},route:project=>{
     if(route.startsWith('#pg/event/')&&!pagesOf(project).events.some(e=>'#pg/event/'+e.id===route))route='#pg/event';
     return route;
   }};
