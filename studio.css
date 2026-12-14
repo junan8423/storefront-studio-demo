@@ -218,6 +218,7 @@ body:has(#templates[open]){overflow:hidden}
  #details{width:100vw;height:100dvh;border-radius:0}
  .detail-pick{display:flex;flex-direction:column;overflow:auto}
  .detail-pick .try-panel{overflow:visible;padding:12px}
+ #apply-detail{position:sticky;bottom:12px;z-index:1;box-shadow:0 4px 16px #1118314d}
  .detail-view{min-height:480px}
 }
 .devices.screen-sizes{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
