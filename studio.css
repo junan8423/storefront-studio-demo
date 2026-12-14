@@ -449,3 +449,5 @@ body:has(#templates[open]){overflow:hidden}
 .editor-body .pg-products legend{font-size:.875rem}
 .pg-group .sx-rows{margin-top:12px}
 .pg-group .field-row{align-items:start}
+.pg-sub{font-size:.9375rem;margin:24px 0 4px}
+.pg-arrivals{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px}

@@ -101,8 +101,24 @@
       rows(P.faqs,'faqs','질문',kit.LIMIT.faqs,(x,p)=>sel(p+'.cat','분류',x.cat,cats)+inp(p+'.q','질문',x.q,{max:160})+inp(p+'.a','답변',x.a,{area:true,max:1600,rows:3})));
     const inquiry=section('inquiry','1:1 문의 · 상품 Q&A','#pg/inquiry',inp('inquiryCats','문의 분류 (쉼표로 구분, 최대 8개)',P.inquiryCats,{max:120})+
       '<p class="hint">문의 화면은 시연용입니다. 실제 접수와 답변은 카페24 게시판(1:1 문의, 상품 Q&A)에서 합니다.</p>'+view('#pg/qna','상품 Q&A 미리보기'));
+    const S=P.shop,list=project.products.filter(p=>p.name.trim());
+    const shopCats=[...new Set(list.map(p=>p.category).filter(Boolean))];
+    const shopKit=api.shop;
+    const shop=section('shop','상품 진열 · 장바구니','#pg/shop','<p class="hint">분류는 상품 탭의 "유형"으로 나뉩니다'+(shopCats.length?' (지금 '+shopCats.length+'개: '+esc(shopCats.join(', '))+')':'')+'. 카페24에서는 상품 분류·진열 설정이 이 값을 대신합니다.</p>'+
+      '<div class="field-row">'+sel('shop.sort','기본 정렬',S.sort,Object.fromEntries(Object.entries(shopKit?shopKit.SORTS:{rec:'추천순'}).filter(([k])=>k!=='review')))+
+        inp('shop.newDays','NEW 표시 기간 (일)',S.newDays,{type:'number',max:3,help:'입고일로부터 이 기간 동안 NEW 표시'})+'</div>'+
+      '<div data-pg-page="#pg/search">'+inp('shop.keywords','추천 검색어 (쉼표로 구분, 최대 10개)',S.keywords,{max:200,placeholder:'예) 토너, 보습, 선물 세트'})+'</div>'+
+      '<div data-pg-page="#pg/best"><h3 class="pg-sub">베스트</h3><p class="hint">순위를 지어내지 않습니다. 실제 기준(판매량, 기간)을 적고 그 순서대로 상품을 고르세요. 기준이 비어 있으면 미리보기에 [콘텐츠 필요]가 표시됩니다.</p>'+
+        inp('shop.bestNote','순위 기준',S.bestNote,{max:120,placeholder:'예) 최근 30일 판매량 기준 · 매주 월요일 갱신'})+
+        rows(S.best,'shop.best','베스트 상품',kit.LIMIT.best,(id,p,n)=>sel(p,(n+1)+'위 상품',id,{'':'상품 고르기',...Object.fromEntries(list.map(x=>[x.id,x.name]))}))+'</div>'+
+      '<div data-pg-page="#pg/new"><h3 class="pg-sub">입고일</h3><p class="hint">입고일이 있는 상품만 신상품 화면에 나옵니다. 오늘 이후 날짜는 그날부터 보입니다.</p>'+
+        (list.length?'<div class="pg-arrivals">'+list.map(x=>inp('shop.arrivals.'+x.id,esc(x.name),S.arrivals[x.id]||'',{type:'date'})).join('')+'</div>':'<p class="sx-empty">상품 탭에서 상품을 먼저 추가하세요.</p>')+'</div>'+
+      '<div data-pg-page="#pg/cart"><h3 class="pg-sub">장바구니 금액</h3><div class="field-row">'+inp('shop.shipFee','기본 배송비 (원)',S.shipFee||'',{type:'number',max:6,placeholder:'3000'})+
+        inp('shop.freeOver','무료배송 기준 금액 (원)',S.freeOver||'',{type:'number',max:8,placeholder:'50000',help:'비우면 무료배송 안내 막대가 없습니다.'})+'</div>'+
+        '<p class="hint">카페24 배송비 설정과 같은 값을 적으세요. 장바구니 화면의 예상 금액에만 쓰입니다.</p></div>'+
+      '<div class="block-tools">'+['shop','search','best','new','cart','wish'].map(id=>view('#pg/'+id,kit.byId[id].name)).join('')+'</div>');
     return (window.wordingBox?wordingBox(project,'pages'):'')+'<p class="hint">쇼핑몰 운영에 필요한 공용 페이지입니다. 카페24로 납품할 때는 납품 탭의 "공용 페이지 ZIP"에 화면별 HTML, 공통 CSS, 적용 안내가 함께 들어갑니다.</p>'+
-      toggles+cs+events+benefit+review+notice+faq+inquiry;
+      toggles+shop+cs+events+benefit+review+notice+faq+inquiry;
   }
 
   // ---- editing ----
@@ -188,8 +204,13 @@
     if(!Array.isArray(list))return;
     const i=Number(button.dataset.pgI);
     if(act==='add'){
-      const max={'benefits.tiers':kit.LIMIT.tiers,'benefits.coupons':kit.LIMIT.coupons,'review.items':kit.LIMIT.reviews,notices:kit.LIMIT.notices,faqs:kit.LIMIT.faqs}[path];
+      const max={'benefits.tiers':kit.LIMIT.tiers,'benefits.coupons':kit.LIMIT.coupons,'review.items':kit.LIMIT.reviews,notices:kit.LIMIT.notices,faqs:kit.LIMIT.faqs,'shop.best':kit.LIMIT.best}[path];
       if(list.length>=max)return;
+      if(path==='shop.best'){
+        const next=project.products.find(p=>p.name.trim()&&!list.includes(p.id));
+        list.push(next?next.id:'');
+        changed(project,'#'+fid(path+'.'+(list.length-1)));showRoute('#pg/best');return;
+      }
       const fresh={notices:()=>({id:'nt'+Date.now().toString(36),title:'',date:localDay(),pinned:false,body:''}),faqs:()=>({id:'fq'+Date.now().toString(36),cat:'기타',q:'',a:''}),
         'review.items':()=>({id:'rv'+Date.now().toString(36),product:'',rating:5,option:'',text:'',author:'',date:localDay(),image:'',real:false})}[path];
       list.push(fresh?fresh():{});
@@ -207,7 +228,7 @@
     }
     if(act==='del'){
       const item=list[i];
-      const filled=Object.entries(item).some(([k,v])=>k!=='id'&&k!=='date'&&k!=='start'&&k!=='rating'&&k!=='cat'&&(Array.isArray(v)?v.length:v));
+      const filled=typeof item==='object'&&item!==null&&Object.entries(item).some(([k,v])=>k!=='id'&&k!=='date'&&k!=='start'&&k!=='rating'&&k!=='cat'&&(Array.isArray(v)?v.length:v));
       if(filled&&!window.confirm((i+1)+'번째 항목을 삭제할까요? 입력한 내용은 사라집니다.'))return;
       list.splice(i,1);
       if(path==='events'){eventId=list[Math.min(i,list.length-1)]?.id||'';route=eventId?'#pg/event/'+eventId:'#pg/event';renderPreview();}

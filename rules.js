@@ -79,6 +79,7 @@
     (b.tiers||[]).forEach((t,i)=>{pg('혜택 모음','등급 혜택',t.perks,'benefits.tiers.'+i+'.perks');pg('혜택 모음','등급 조건',t.cond,'benefits.tiers.'+i+'.cond');});
     (b.coupons||[]).forEach((c,i)=>{pg('혜택 모음','쿠폰 이름',c.name,'benefits.coupons.'+i+'.name');pg('혜택 모음','쿠폰 조건',c.cond,'benefits.coupons.'+i+'.cond');});
     pg('혜택 모음','적립금 안내',b.points,'benefits.points');
+    if(pages.shop){pg('베스트','순위 기준',pages.shop.bestNote,'shop.bestNote');pg('검색','추천 검색어',pages.shop.keywords,'shop.keywords');}
     (pages.notices||[]).forEach((x,i)=>{pg('공지 "'+(x.title||i+1)+'"','제목',x.title,'notices.'+i+'.title');pg('공지 "'+(x.title||i+1)+'"','본문',x.body,'notices.'+i+'.body');});
     (pages.faqs||[]).forEach((x,i)=>{pg('자주 묻는 질문','질문',x.q,'faqs.'+i+'.q');pg('자주 묻는 질문','답변',x.a,'faqs.'+i+'.a');});
     return list.filter(([,,text])=>typeof text==='string'&&text.trim());
