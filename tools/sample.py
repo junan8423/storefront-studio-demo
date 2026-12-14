@@ -69,7 +69,7 @@ def main():
         })
     sample['products'] = products
     sample.update({
-        'template': 'launch', 'theme': 'sage', 'typeface': 'gowun', 'bodyFont': 'pretendard',
+        'template': 'launch', 'industry': 'beauty', 'theme': 'sage', 'typeface': 'gowun', 'bodyFont': 'pretendard',
         'rounded': 'square', 'density': 'regular',
         'coupon': '첫 구매 10% 할인 쿠폰 · 시연용', 'eventStart': '2026-12-18', 'eventEnd': '2026-12-31',
     })
