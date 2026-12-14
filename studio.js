@@ -18,7 +18,7 @@ function loadSample(industry){
   if(window.StudioSamples?.[industry])return Promise.resolve(window.StudioSamples[industry]);
   sampleRequests[industry]??=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='samples/'+industry+'.js?v=20261214d';
+    script.src='samples/'+industry+'.js?v=20261214e';
     script.onload=()=>window.StudioSamples?.[industry]?resolve(window.StudioSamples[industry]):reject(new Error('sample missing'));
     script.onerror=()=>{delete sampleRequests[industry];script.remove();reject(new Error('sample failed'));};
     document.head.append(script);
@@ -42,8 +42,12 @@ let db;
 let previewTimer;
 let savingError=false;
 
+// A message about an action stays a few seconds before the routine "saved" note may replace it.
+let quietUntil=0;
 function report(message,tone='normal'){
   const feedback=byId('feedback');
+  if(message!=='이 브라우저에 저장됨')quietUntil=Date.now()+5000;
+  else if(Date.now()<quietUntil&&feedback.dataset.tone!=='error')return;
   feedback.dataset.tone=tone;
   feedback.textContent=message;
 }
@@ -246,6 +250,7 @@ function renderHandoff(project){
     field('shipping','배송·교환 및 고객 안내',project.shipping,{area:true,max:1800})+
     field('business','사업자 정보 (푸터)',project.business,{area:true,max:600,placeholder:'상호, 대표자, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터',help:'전자상거래 사이트 푸터에 표시하는 정보입니다. 비워 두면 미리보기에 [콘텐츠 필요]로 표시됩니다.'})+
     '<h3>납품 리포트</h3><p class="hint">고객에게 함께 보낼 품질 확인서입니다. 검사 기록이 없으면 4개 폭 검사를 먼저 실행한 뒤 엽니다.</p><button type="button" class="button" data-report>납품 리포트 PDF</button>'+
+    '<h3>프로젝트 정리</h3><p class="hint">납품이 끝난 프로젝트는 전체 백업을 받은 뒤 지울 수 있습니다.</p><button type="button" class="button danger" id="remove-project">이 프로젝트 삭제</button>'+
     '<ul><li>고객사와 제작 견적은 프로젝트 JSON에 저장됩니다.</li><li>고객 확인용 HTML에는 회원·결제·상담의 시연 화면이 포함됩니다.</li></ul>';
 }
 function renderEditor(){
@@ -469,12 +474,14 @@ byId('import-file').addEventListener('change',async event=>{
   const file=input.files[0];
   if(!file)return;
   try{
-    if(file.size>72*1024*1024)throw new Error('too large');
+    if(file.size>200*1024*1024)throw new Error('too large');
     const value=JSON.parse(await file.text());
+    if(window.StudioOps?.isBackup(value)){StudioOps.restore(value.projects,'백업 파일');return;}
+    if(file.size>72*1024*1024)throw new Error('too large');
     if(!value||!Array.isArray(value.products)||typeof value.brand!=='string')throw new Error('invalid project');
     tab='brand';addProject({...api.normalize(value),id:uid()});
   }catch{
-    report('스토어 제작 프로젝트 JSON을 읽을 수 없습니다.','error');
+    report('스토어 제작 프로젝트 JSON이나 전체 백업 파일을 읽을 수 없습니다.','error');
   }finally{input.value='';}
 });
 

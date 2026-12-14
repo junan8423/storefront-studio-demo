@@ -314,3 +314,10 @@ body:has(#templates[open]){overflow:hidden}
   .ai-body{grid-template-columns:1fr;padding:12px 16px 24px}
 }
 #ai-read{justify-self:start}
+/* Local operations: storage status, folder auto-save, backup reminder */
+#ops-status{flex-wrap:wrap;row-gap:2px;line-height:1.45}
+#ops-status b{font-weight:650;color:var(--ink)}
+#ops-status[data-warn=true]{color:#8a5200}
+.local-icon.warn{background:#b26a00}
+.ops-links{display:flex;flex-wrap:wrap;gap:0 4px;margin-left:-10px}
+.ops-links .mini{min-height:36px;padding:4px 10px;text-decoration:underline;text-underline-offset:2px}

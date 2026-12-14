@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,"><title>Storefront Studio · 쇼핑몰 제작</title>
-<link rel="stylesheet" href="studio.css?v=20261214d">
+<link rel="stylesheet" href="studio.css?v=20261214e">
 </head>
 <body>
 <a class="skip" href="#workspace">제작 화면으로 이동</a>
 <header class="top">
   <a class="brand" href="./index.html"><span class="mark" aria-hidden="true">S</span><span>Storefront Studio<small>쇼핑몰 제작 데모</small></span></a>
-  <div class="top-actions"><input id="import-file" type="file" accept=".json,application/json"><label class="button quiet" for="import-file">프로젝트 가져오기</label><button type="button" class="button" id="new-project">＋ 새 프로젝트</button></div>
+  <div class="top-actions"><input id="import-file" type="file" accept=".json,application/json"><label class="button quiet" for="import-file">프로젝트 가져오기</label><button type="button" class="button quiet" id="backup-all">전체 백업</button><button type="button" class="button" id="new-project">＋ 새 프로젝트</button></div>
 </header>
 <div class="layout">
   <aside class="rail" aria-labelledby="project-list-title">
     <div class="rail-head"><h2 id="project-list-title">프로젝트</h2><span id="project-count"></span></div>
     <nav id="projects" aria-label="프로젝트 목록"></nav>
-    <div class="rail-bottom"><span class="local-icon" aria-hidden="true"></span> 이 브라우저에만 저장</div>
+    <div class="rail-bottom" id="ops-status" role="status"><span class="local-icon" aria-hidden="true"></span> 이 브라우저에만 저장</div>
   </aside>
   <main id="workspace" tabindex="-1">
     <header class="work-head">
@@ -126,16 +126,17 @@
     </div>
   </section>
 </dialog>
-<script src="engine.js?v=20261214d"></script>
-<script src="sample.js?v=20261214d"></script>
-<script src="rules.js?v=20261214d"></script>
-<script src="design.js?v=20261214d"></script>
-<script src="studio.js?v=20261214d"></script>
-<script src="gallery.js?v=20261214d"></script>
-<script src="cafe24.js?v=20261214d"></script>
-<script src="review.js?v=20261214d"></script>
-<script src="report.js?v=20261214d"></script>
-<script src="detail.js?v=20261214d"></script>
-<script src="ai.js?v=20261214d"></script>
+<script src="engine.js?v=20261214e"></script>
+<script src="sample.js?v=20261214e"></script>
+<script src="rules.js?v=20261214e"></script>
+<script src="design.js?v=20261214e"></script>
+<script src="studio.js?v=20261214e"></script>
+<script src="gallery.js?v=20261214e"></script>
+<script src="cafe24.js?v=20261214e"></script>
+<script src="review.js?v=20261214e"></script>
+<script src="report.js?v=20261214e"></script>
+<script src="detail.js?v=20261214e"></script>
+<script src="ai.js?v=20261214e"></script>
+<script src="ops.js?v=20261214e"></script>
 </body>
 </html>
