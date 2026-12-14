@@ -242,7 +242,9 @@ function renderAudit(project){
     reviewItems.map((text,i)=>'<label class="check"><input type="checkbox" data-field="check-'+i+'" '+(project.brief.checks[i]?'checked':'')+'>'+esc(text)+'</label>').join('')+
     field('notes','발견한 문제와 수정 내용',project.brief.notes,{max:800,area:true,placeholder:'화면 폭, 재현 단계, 수정 전후 차이'})+
     field('captures','검수 캡처 위치',project.brief.captures,{max:800,placeholder:'직접 저장한 폴더나 링크'})+
-    '<button type="button" class="button" id="export-design">7. 기록: DESIGN.md 다운로드</button>';
+    '<div class="actions"><button type="button" class="button" id="export-design">7. 기록: DESIGN.md 다운로드</button>'+
+    '<button type="button" class="button" data-report>납품 리포트 PDF</button></div>'+
+    '<p class="hint">납품 리포트는 화면 검사, 광고 표현, 필수 표기, 상품 정보 고시, 직접 검수 결과를 A4 문서로 엽니다. 인쇄 창에서 PDF로 저장하세요.</p>';
 }
 
 // Runs inside a disposable sandbox, never in the delivered storefront.
@@ -348,8 +350,8 @@ async function runAudit(project){
   if(running)return;
   running=new AbortController();
   const {signal}=running;
-  byId('run-audit').disabled=true;
-  byId('results').innerHTML=results(project);
+  if(byId('run-audit'))byId('run-audit').disabled=true;
+  if(byId('results'))byId('results').innerHTML=results(project);
   const rows=[];
   try{
     const html=api.build(project);
@@ -365,7 +367,7 @@ async function runAudit(project){
   const failed=rows.filter(row=>!row.width||row.issues.length).length;
   log(project,'자동 검사 '+(failed?failed+'개 폭에서 문제 발견':'4개 폭 통과'));
   save(project);
-  if(tab==='audit'){
+  if(tab==='audit'&&byId('run-audit')){
     byId('run-audit').disabled=false;
     byId('results').innerHTML=results(project);
   }
