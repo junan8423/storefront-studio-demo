@@ -34,9 +34,9 @@ function fakeClaude(reply) {
   return { calls, beta: { messages: { create: async params => { calls.push(params); return typeof reply === 'function' ? reply(params) : reply; } } } };
 }
 const ok = { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ blocks: [{ title: '아침 첫 단계', text: '세안 후 가볍게 바릅니다.' }], notes: ['용량 확인'] }) }] };
-const env = { STUDIO_ACCESS_CODE: 'team-code-123', ANTHROPIC_API_KEY: 'x', DRAFT_DAILY_LIMIT: '2', ALLOWED_ORIGINS: 'https://junan8423.github.io' };
+const env = { STUDIO_ACCESS_CODE: 'team-code-0123456789', ANTHROPIC_API_KEY: 'x', DRAFT_DAILY_LIMIT: '2', ALLOWED_ORIGINS: 'https://junan8423.github.io' };
 const body = { industry: 'beauty', brand: 'YUNLU', count: 3, product: { name: '그린 티 토너', price: 24000, facts: '녹차 잎 추출물을 담은 가벼운 토너. 150 mL. 세안 후 첫 단계에 사용.' } };
-function call(handler, { method = 'POST', code = 'team-code-123', origin = 'https://junan8423.github.io', data = body, ip = '1.1.1.1' } = {}) {
+function call(handler, { method = 'POST', code = 'team-code-0123456789', origin = 'https://junan8423.github.io', data = body, ip = '1.1.1.1' } = {}) {
   return new Promise(resolve => {
     const headers = {}; const res = { statusCode: 0, setHeader: (k, v) => { headers[k] = v; }, status(c) { this.statusCode = c; return this; }, json(b) { resolve({ status: this.statusCode, body: b, headers }); }, end() { resolve({ status: this.statusCode, headers }); } };
     handler({ method, body: data, headers: { origin, 'x-studio-code': code, 'x-forwarded-for': ip } }, res);
@@ -103,18 +103,32 @@ test('racing wrong codes cannot clear an active lock', async () => {
   await Promise.all(Array.from({ length: 12 }, () => call(handler, { code: 'nope' })));
   assert.strictEqual((await call(handler)).status, 429);
 });
-test('wrong codes from many addresses lock everyone', async () => {
-  const { handler, claude } = make();
-  for (let i = 0; i < 25; i++) await call(handler, { code: 'nope', ip: '10.0.0.' + i });
-  const r = await call(handler, { ip: '9.9.9.9' });
-  assert.strictEqual(r.status, 429);
-  assert.strictEqual(claude.calls.length, 0);
+test('locked addresses do not shut out the team', async () => {
+  const { handler } = make();
+  for (let i = 0; i < 30; i++) await call(handler, { code: 'nope', ip: '10.0.0.' + (i % 6) });
+  assert.strictEqual((await call(handler, { ip: '9.9.9.9' })).status, 200);
+});
+test('refuses to run with a short access code', async () => {
+  assert.strictEqual((await call(make(ok, { STUDIO_ACCESS_CODE: 'short' }).handler, { code: 'short' })).status, 503);
+});
+test('uses the platform address header before x-forwarded-for', async () => {
+  const { handler } = make();
+  for (let i = 0; i < 5; i++) await new Promise(resolve => {
+    const res = { setHeader() {}, status() { return this; }, json: resolve, end: resolve };
+    handler({ method: 'POST', body, headers: { origin: 'https://junan8423.github.io', 'x-studio-code': 'nope', 'x-vercel-forwarded-for': '7.7.7.7', 'x-forwarded-for': String(i) } }, res);
+  });
+  assert.strictEqual((await call(handler, { ip: '1.2.3.4' })).status, 200);
+  const spoofed = await new Promise(resolve => {
+    const res = { statusCode: 0, setHeader() {}, status(c) { this.statusCode = c; return this; }, json() { resolve(this.statusCode); }, end() { resolve(this.statusCode); } };
+    handler({ method: 'POST', body, headers: { origin: 'https://junan8423.github.io', 'x-studio-code': 'team-code-0123456789', 'x-vercel-forwarded-for': '7.7.7.7', 'x-forwarded-for': 'new' } }, res);
+  });
+  assert.strictEqual(spoofed, 429);
 });
 test('a lock is never shortened and expires on time', async () => {
   let t = 1e12; const store = memoryStore(() => t);
-  for (let i = 0; i < 5; i++) await store.recordFailure('a', { max: 5, maxAll: 99, lockMs: 1000 });
+  for (let i = 0; i < 5; i++) await store.recordFailure('a', { max: 5, lockMs: 1000 });
   const until = await store.lockedUntil('a');
-  t += 500; await store.recordFailure('a', { max: 5, maxAll: 99, lockMs: 1000 }); await store.clearFailures('a');
+  t += 500; await store.recordFailure('a', { max: 5, lockMs: 1000 }); await store.clearFailures('a');
   assert.strictEqual(await store.lockedUntil('a'), until);
   t += 600; assert.ok(await store.lockedUntil('a') < t);
 });

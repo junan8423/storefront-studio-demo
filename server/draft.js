@@ -6,8 +6,10 @@ const crypto = require('crypto');
 const MODEL = 'claude-opus-5-5';
 const INDUSTRIES = ['beauty', 'food', 'fashion', 'living', 'tech', 'other'];
 const LIMITS = { name: 100, brand: 60, category: 60, text: 1200, facts: 4000, tone: 200 };
-const LOCK_AFTER = 5;          // wrong codes from one address
-const LOCK_AFTER_ALL = 25;     // wrong codes from all addresses together
+// Guessing is made infeasible by a long random code; the per-address lock only slows noise.
+// There is no lock across all addresses: it would let anyone shut the team out.
+const MIN_CODE = 16;
+const LOCK_AFTER = 5;
 const LOCK_MINUTES = 15;
 
 const guardrails = {
@@ -93,9 +95,10 @@ function sameSecret(given, expected) {
   return crypto.timingSafeEqual(a, b);
 }
 
+// Vercel sets x-vercel-forwarded-for and x-real-ip itself; x-forwarded-for is the last resort.
 function clientKey(req) {
-  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  const ip = forwarded || String(req.headers['x-real-ip'] || '') || 'unknown';
+  const h = name => String(req.headers[name] || '').split(',')[0].trim();
+  const ip = h('x-vercel-forwarded-for') || h('x-real-ip') || h('x-forwarded-for') || 'unknown';
   return crypto.createHash('sha256').update(ip).digest('hex').slice(0, 32);
 }
 
@@ -133,7 +136,7 @@ function createHandler(deps) {
     if (req.method === 'OPTIONS') return res.status(origin ? 204 : 403).end();
     if (req.method !== 'POST') return send(405, { error: 'POST만 허용됩니다.' });
     if (req.headers.origin && !origin) return send(403, { error: '허용되지 않은 주소에서 보낸 요청입니다.' });
-    if (!env.STUDIO_ACCESS_CODE || !env.ANTHROPIC_API_KEY) return send(503, { error: 'AI 초안 서버 설정이 끝나지 않았습니다. 관리자에게 환경 변수 설정을 요청하세요.' });
+    if (String(env.STUDIO_ACCESS_CODE || '').length < MIN_CODE || !env.ANTHROPIC_API_KEY) return send(503, { error: 'AI 초안 서버 설정이 끝나지 않았습니다. 관리자에게 환경 변수 설정을 요청하세요.' });
 
     const who = clientKey(req);
     try {
@@ -143,7 +146,7 @@ function createHandler(deps) {
         return send(429, { error: '접근 코드를 여러 번 틀려 잠시 잠겼습니다. ' + minutes + '분 뒤에 다시 시도하세요.' });
       }
       if (!sameSecret(req.headers['x-studio-code'], env.STUDIO_ACCESS_CODE)) {
-        const { fails, locked } = await deps.store.recordFailure(who, { max: LOCK_AFTER, maxAll: LOCK_AFTER_ALL, lockMs: LOCK_MINUTES * 60000 });
+        const { fails, locked } = await deps.store.recordFailure(who, { max: LOCK_AFTER, lockMs: LOCK_MINUTES * 60000 });
         const left = Math.max(0, LOCK_AFTER - fails);
         return send(401, { error: !locked && left ? '접근 코드가 맞지 않습니다. ' + left + '번 더 틀리면 ' + LOCK_MINUTES + '분 동안 잠깁니다.' : '접근 코드를 여러 번 틀려 ' + LOCK_MINUTES + '분 동안 잠겼습니다.' });
       }
@@ -178,32 +181,26 @@ function createHandler(deps) {
   };
 }
 
-// Firestore-backed counters: wrong codes per hashed address and across all addresses, plus one
-// daily total. A lock is only ever extended, never shortened, so racing requests cannot clear it.
+// Firestore-backed counters: wrong codes per hashed address, plus one daily total. A lock is only
+// ever extended, never shortened, so racing requests cannot clear it.
 function firestoreStore(db, FieldValue, now) {
   const day = () => new Date(now() + 9 * 3600000).toISOString().slice(0, 10); // Korea date
   const locks = db.collection('draftLocks');
-  const ALL = '_all';
   const read = snap => ({ fails: snap.exists ? Number(snap.get('fails') || 0) : 0, until: snap.exists ? Number(snap.get('until') || 0) : 0 });
   return {
     async lockedUntil(who) {
-      const [own, all] = await Promise.all([locks.doc(who).get(), locks.doc(ALL).get()]);
-      return Math.max(read(own).until, read(all).until);
+      return read(await locks.doc(who).get()).until;
     },
-    recordFailure(who, { max, maxAll, lockMs }) {
+    recordFailure(who, { max, lockMs }) {
       return db.runTransaction(async tx => {
-        const refs = [locks.doc(who), locks.doc(ALL)];
-        const [own, all] = (await Promise.all(refs.map(ref => tx.get(ref)))).map(read);
+        const ref = locks.doc(who);
+        const state = read(await tx.get(ref));
         const t = now();
-        const step = (state, limit) => {
-          if (state.until > t) return { fails: state.fails, until: state.until, locked: true };
-          const fails = state.fails + 1;
-          return fails >= limit ? { fails, until: t + lockMs, locked: true } : { fails, until: 0, locked: false };
-        };
-        const nextOwn = step(own, max), nextAll = step(all, maxAll);
-        tx.set(refs[0], { fails: nextOwn.fails, until: Math.max(own.until, nextOwn.until), updated: FieldValue.serverTimestamp() });
-        tx.set(refs[1], { fails: nextAll.fails, until: Math.max(all.until, nextAll.until), updated: FieldValue.serverTimestamp() });
-        return { fails: nextOwn.fails, locked: nextOwn.locked || nextAll.locked };
+        if (state.until > t) return { fails: state.fails, locked: true };
+        const fails = state.fails + 1;
+        const until = fails >= max ? t + lockMs : 0;
+        tx.set(ref, { fails, until: Math.max(state.until, until), updated: FieldValue.serverTimestamp() });
+        return { fails, locked: until > 0 };
       });
     },
     // After a correct code: forget this address's misses unless it is locked.
