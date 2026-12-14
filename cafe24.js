@@ -6,7 +6,12 @@ function renderCafe24(project){
     '<p class="hint">관리자에서 사용할 메인 진열 모듈 번호를 확인하세요. 상품·가격·품절은 카페24 데이터를 사용합니다. 상세·주문은 기존 스킨을 유지합니다.</p>'+
     '<p class="hint">홈 레이아웃을 카페24용으로 조정합니다. 시안의 필터·정렬·비교 기능과 이벤트 팝업은 제외됩니다.</p>'+
     '<button type="button" class="button" id="export-cafe">카페24 메인 ZIP 다운로드</button>'+
-    '<p id="cafe-status" role="status"></p></section>';
+    '<p id="cafe-status" role="status"></p></section>'+
+    '<section class="cafe-panel" aria-labelledby="cafe-detail-title"><h3 id="cafe-detail-title">카페24 상품 상세 설명</h3>'+
+    '<p>상품마다 스토리 블록과 상세 콘텐츠를 상세 템플릿('+esc(api.detailTemplates.find(t=>t.id===project.detailTemplate).name)+') 구성으로 HTML 파일과 사진으로 저장합니다. 상품 등록 화면 상세 설명의 HTML 입력에 붙여 넣는 용도입니다.</p>'+
+    '<p class="hint">구매 버튼, 옵션, 가격은 카페24 상품 정보를 그대로 씁니다. 상품 정보 고시는 카페24의 상품정보제공고시 입력란에, 배송·교환 안내는 공통 정보에 넣으세요. 스타일은 태그 안에 넣어 편집기가 style 블록을 지워도 유지됩니다.</p>'+
+    '<button type="button" class="button" id="export-cafe-detail">상품 상세 ZIP 다운로드</button>'+
+    '<p id="cafe-detail-status" role="status"></p></section>';
 }
 
 // ZIP with stored entries, UTF-8 paths and per-file CRC32. No network or runtime dependencies.
@@ -154,6 +159,81 @@ https://support.cafe24.com/hc/ko/articles/8469945418137
 `;
   return [['main-section.html',fragment],['README.txt','\ufeff'+guide],...files];
 }
+// Product description fragments for the Cafe24 product editor. Inline styles only, because
+// the description editor may strip style blocks; rows wrap on their own on small screens.
+function cafeDetailFiles(project){
+  const p=api.normalize(project),t=api.tokens(p);
+  const layout=p.detailTemplate,concept=layout.split('-')[0];
+  const root='web/upload/studio-'+(p.id||'home').slice(0,36)+'/detail/';
+  const files=[],pages=[],docs=[];
+  const safe=s=>esc(s).replaceAll('{','&#123;').replaceAll('}','&#125;');
+  const text=s=>s?s.split(/\n{2,}/).map(part=>'<p style="margin:0 0 12px;color:'+t.muted+';white-space:normal">'+safe(part).replaceAll('\n','<br>')+'</p>').join(''):'';
+  const title=(s,size)=>s?'<h3 style="margin:0 0 10px;color:'+t.ink+';font:'+t.headingWeight+' '+size+'/1.35 '+t.heading+'">'+safe(s)+'</h3>':'';
+  const kind=api.industries[p.industry];
+  p.products.filter(x=>x.name.trim()).forEach((product,index)=>{
+    const slug=String(index+1).padStart(2,'0')+'-'+(product.id.replace(/[^a-z0-9-]/gi,'').slice(0,40)||'product');
+    const img=(data,n,alt,style)=>{
+      if(!data)return '';
+      const ext=data.slice(5,data.indexOf(';')).split('/')[1].replace('jpeg','jpg');
+      const file=root+slug+'-'+n+'.'+ext;
+      files.push([file,Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0))]);
+      return '<img src="/'+file+'" alt="'+safe(alt)+'" style="display:block;width:100%;height:auto;'+(style||'')+'">';
+    };
+    const blocks=product.blocks.filter(b=>b.title||b.text||b.image);
+    const photo=(b,i,style)=>img(b.image,i+1,b.title||product.name+' 상세 사진 '+(i+1),style);
+    const radius='border-radius:'+t.rMd+';';
+    let body='';
+    if(concept==='story'&&layout==='story-a'){
+      body=blocks.map((b,i)=>'<div style="margin:0 0 56px;text-align:center">'+photo(b,i,radius)+'<div style="max-width:600px;margin:20px auto 0">'+title(b.title,'26px')+text(b.text)+'</div></div>').join('');
+    }else if(layout==='story-b'){
+      body=blocks.map((b,i)=>'<div style="display:flex;flex-wrap:wrap;'+(i%2?'flex-direction:row-reverse;':'')+'gap:24px;align-items:center;margin:0 0 48px">'+
+        (b.image?'<div style="flex:1 1 280px">'+photo(b,i,radius)+'</div>':'')+'<div style="flex:1 1 280px">'+title(b.title,'22px')+text(b.text)+'</div></div>').join('');
+    }else if(concept==='gallery'){
+      body='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax('+(layout==='gallery-a'?'100%':'260px')+',1fr));gap:16px">'+blocks.map((b,i)=>'<div>'+photo(b,i,radius+(layout==='gallery-b'?'aspect-ratio:4/3;object-fit:cover;':''))+
+        (b.title||b.text?'<div style="padding:12px 0 8px">'+title(b.title,'18px')+text(b.text)+'</div>':'')+'</div>').join('')+'</div>';
+    }else if(layout==='use-a'){
+      body='<ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:24px">'+blocks.map((b,i)=>'<li>'+photo(b,i,radius+'margin-bottom:12px;aspect-ratio:4/3;object-fit:cover;')+
+        '<span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:'+t.accent+';color:'+t.onAccent+';font-weight:700;margin-bottom:8px">'+(i+1)+'</span>'+title(b.title,'18px')+text(b.text)+'</li>').join('')+'</ol>';
+    }else if(layout==='use-b'){
+      body='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px">'+blocks.map((b,i)=>'<div style="border:1px solid '+t.line+';'+radius+'overflow:hidden;background:#fff">'+photo(b,i,'aspect-ratio:4/3;object-fit:cover;')+
+        '<div style="padding:16px 18px">'+title(b.title,'18px')+text(b.text)+'</div></div>').join('')+'</div>';
+    }else{
+      body=blocks.map((b,i)=>'<div style="margin:0 0 40px">'+photo(b,i,radius+'margin-bottom:16px;')+title(b.title,'20px')+text(b.text)+'</div>').join('');
+    }
+    const sections=Object.entries(kind.sections).filter(([key])=>product[key]&&key!=='faq').map(([key,label])=>
+      '<div style="padding:20px 0;border-top:1px solid '+t.line+'">'+title(label,'18px')+text(product[key])+'</div>').join('');
+    const faq=product.faq?'<div style="padding:20px 0;border-top:1px solid '+t.line+'">'+title(kind.sections.faq||'자주 묻는 질문','18px')+text(product.faq)+'</div>':'';
+    const sizeGuide=product.sizeGuide?'<div style="padding:20px 0;border-top:1px solid '+t.line+'">'+title(api.infoLabels.sizeGuide,'18px')+text(product.sizeGuide)+'</div>':'';
+    const html='<!-- Storefront Studio product description: '+safe(product.name)+' -->\n'+
+      '<div class="sf-detail" style="max-width:860px;margin:0 auto;padding:24px 16px;color:'+t.ink+';font:16px/1.7 '+t.body+';word-break:keep-all;overflow-wrap:anywhere;text-align:left">\n'+
+      (body||'')+(sections||faq||sizeGuide?'<div style="margin-top:24px">'+sections+sizeGuide+faq+'</div>':'')+'\n</div>\n';
+    pages.push([slug,product.name,blocks.length,!!(body||sections||faq||sizeGuide)]);
+    docs.push(['detail/'+slug+'.html',html]);
+  });
+  const template=api.detailTemplates.find(x=>x.id===layout);
+  const guide=`카페24 상품 상세 설명 적용 안내
+${p.brand} · ${template.name}
+
+1. ${files.some(([path])=>path.startsWith('web/'))?'압축을 풀고 '+root+' 안의 사진을 카페24 파일 관리에서 /'+root+' 경로로 올리세요. 경로를 바꾸면 HTML 파일의 사진 주소도 같이 바꾸세요.':'올릴 사진이 없습니다. 상품 탭에서 스토리 블록에 사진을 넣으면 함께 저장됩니다.'}
+2. 상품 관리 → 상품 수정 → 상품 상세 설명에서 HTML 입력으로 바꾼 뒤, 해당 상품의 detail 폴더 파일 내용을 붙여 넣으세요. PC와 모바일 상세 설명을 따로 쓰는 경우 두 곳에 모두 넣으세요.
+3. 가격, 옵션, 구매 버튼, 상품 정보 고시, 배송·교환 안내는 이 파일에 넣지 않았습니다. 카페24 상품 정보와 공통 정보 설정을 쓰세요.
+4. 서체는 쇼핑몰 스킨 서체를 따르며, 스킨에 없으면 기본 서체로 보입니다. 저장 후 PC와 모바일 상품 화면에서 사진, 줄바꿈, 간격을 확인하세요.
+
+상품별 파일
+${pages.map(([slug,name,count,filled])=>'- detail/'+slug+'.html · '+name+' · 스토리 블록 '+count+'개'+(filled?'':' (내용 없음)')).join('\n')}
+`;
+  return [['README.txt','\ufeff'+guide],...docs,...files];
+}
+document.addEventListener('click',event=>{
+  if(event.target.id!=='export-cafe-detail')return;
+  const status=byId('cafe-detail-status'),p=active();
+  status.className='cafe-error';
+  if(!p.products.some(x=>x.name?.trim())){status.textContent='상품 탭에서 상품을 한 개 이상 입력한 후 다시 시도하세요.';return;}
+  try{
+    download(packFiles(cafeDetailFiles(p)),'cafe24-detail.zip','application/zip');
+    status.className='';status.textContent='ZIP을 생성했습니다. README.txt에서 붙여 넣는 순서를 확인하세요.';
+  }catch{status.textContent='ZIP 생성에 실패했습니다. 상품 사진을 확인한 후 다시 시도하세요.';}
+});
 document.addEventListener('click',event=>{
   if(event.target.id!=='export-cafe')return;
   const status=byId('cafe-status'),field=byId('field-cafeSequence'),p=active();

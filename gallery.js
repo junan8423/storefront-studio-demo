@@ -135,7 +135,7 @@
       tab='brief';
       const kind=api.industries[industry];
       const start=useSample.checked&&sample?{...structuredClone(sample),project:(sample.brand||kind.label)+' 샘플 프로젝트'}:{project:'새 프로젝트'};
-      addProject({...start,id:uid(),industry,...settings(),brief:undefined,stage:'draft',
+      addProject({...start,id:uid(),industry,detailTemplate:start.detailTemplate||kind.detail[0],...settings(),brief:undefined,stage:'draft',
         history:[{date:today(),text:kind.label+' 업종, '+choice.name+' 템플릿으로 시작'+(useSample.checked&&sample?' (샘플 상품 포함)':'')}]});
       byId('field-audience').focus();
     }else if(active()===source){

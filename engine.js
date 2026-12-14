@@ -90,25 +90,38 @@
     model:'모델명',cert:'KC 인증 번호',power:'정격전압 · 소비전력',released:'출시 연월',warranty:'품질보증 기준 · A/S 연락처'};
   const infoKeys=Object.keys(infoLabels);
   const industries={
-    beauty:{label:'뷰티',volume:'용량',templates:['launch','landing','subscribe','gift'],options:[],
+    beauty:{detail:['story-a','story-b','basic-a'],label:'뷰티',volume:'용량',templates:['launch','landing','subscribe','gift'],options:[],
       sections:{description:'제품 소개',ingredients:'주요 성분과 특징',concerns:'이런 분께 권해요',texture:'제형과 사용감',application:'사용 방법',routine:'함께 쓰는 순서',faq:'자주 묻는 질문'},
       info:['expiry','madeIn','maker','caution']},
-    food:{label:'식품',volume:'내용량',templates:['subscribe','gift','local','spec'],options:[],
+    food:{detail:['use-a','story-a','basic-b'],label:'식품',volume:'내용량',templates:['subscribe','gift','local','spec'],options:[],
       sections:{description:'상품 소개',ingredients:'원재료와 특징',concerns:'이렇게 즐겨요',texture:'맛과 식감',application:'보관과 섭취 방법',routine:'함께 먹으면 좋은 것',faq:'자주 묻는 질문'},
       info:['origin','shelfLife','storage','allergen','maker']},
-    fashion:{label:'패션',volume:'핏 · 구성',templates:['lookbook','mall','sale','editorial'],options:['사이즈','색상'],
+    fashion:{detail:['gallery-a','gallery-b','basic-b'],label:'패션',volume:'핏 · 구성',templates:['lookbook','mall','sale','editorial'],options:['사이즈','색상'],
       sections:{description:'상품 소개',ingredients:'소재와 특징',concerns:'이런 분께 권해요',texture:'핏과 착용감',application:'세탁과 관리',routine:'코디 제안',faq:'자주 묻는 질문'},
       info:['material','care','sizeGuide','madeIn','maker']},
-    living:{label:'리빙',volume:'크기 · 용량',templates:['editorial','launch','gift','lookbook'],options:['색상'],
+    living:{detail:['use-b','gallery-b','story-b'],label:'리빙',volume:'크기 · 용량',templates:['editorial','launch','gift','lookbook'],options:['색상'],
       sections:{description:'상품 소개',ingredients:'소재와 특징',concerns:'이런 공간에 어울려요',texture:'질감과 사용감',application:'사용과 관리 방법',routine:'함께 쓰면 좋은 것',faq:'자주 묻는 질문'},
       info:['material','dimension','care','madeIn','maker']},
-    tech:{label:'전자 · 가전',volume:'규격',templates:['spec','landing','mall','sale'],options:['색상'],
+    tech:{detail:['basic-b','story-b','basic-a'],label:'전자 · 가전',volume:'규격',templates:['spec','landing','mall','sale'],options:['색상'],
       sections:{description:'상품 소개',ingredients:'주요 사양과 특징',concerns:'이런 분께 권해요',texture:'사용 환경',application:'연결과 사용 방법',routine:'구성품',faq:'자주 묻는 질문'},
       info:['model','cert','power','dimension','released','madeIn','warranty']},
-    other:{label:'기타',volume:'용량 또는 규격',templates:['launch','mall','local'],options:[],
+    other:{detail:['basic-a','basic-b','story-a'],label:'기타',volume:'용량 또는 규격',templates:['launch','mall','local'],options:[],
       sections:{description:'상품 소개',ingredients:'주요 특징',concerns:'이런 분께 권해요',texture:'사용감',application:'사용 방법',routine:'함께 쓰면 좋은 것',faq:'자주 묻는 질문'},
       info:['madeIn','maker','caution']}
   };
+  // Detail page layouts: four concepts, each with an A and a B way of reading the same product.
+  // guide lists the block titles a new block suggests, in order.
+  const detailTemplates=[
+    {id:'basic-a',concept:'기본형',name:'기본 A · 나란히',description:'사진과 구매 영역을 나란히 두고 설명을 아래로 이어 씁니다. 상품이 많은 몰에 맞습니다.',guide:['핵심 특징','사용 방법','함께 보면 좋은 정보']},
+    {id:'basic-b',concept:'기본형',name:'기본 B · 탭',description:'구매 영역 아래 상세 정보, 상품 정보 고시, 배송·교환, 리뷰 탭이 상단에 붙어 따라옵니다.',guide:['핵심 특징','사용 방법','구성품']},
+    {id:'story-a',concept:'스토리형',name:'스토리 A · 긴 세로',description:'가운데 한 줄 폭으로 사진, 제목, 본문을 차례로 읽는 긴 상세페이지입니다.',guide:['한 문장으로 말하는 이 상품','고객이 겪는 불편','이렇게 해결합니다','특징 하나','특징 둘','특징 셋','이런 장면에서 써요','구성과 사양']},
+    {id:'story-b',concept:'스토리형',name:'스토리 B · 지그재그',description:'사진과 글이 좌우로 번갈아 나오며 특징을 하나씩 짚습니다.',guide:['첫 번째 특징','두 번째 특징','세 번째 특징','네 번째 특징']},
+    {id:'gallery-a',concept:'갤러리형',name:'갤러리 A · 세로 사진',description:'사진을 세로로 쌓고 구매 영역이 스크롤을 따라옵니다. 모바일에서는 사진을 옆으로 넘깁니다.',guide:['착용·사용 사진','디테일','다른 각도','연출 사진']},
+    {id:'gallery-b',concept:'갤러리형',name:'갤러리 B · 큰 사진과 썸네일',description:'큰 사진 하나와 썸네일 줄로 사진을 바꿔 보고, 아래 격자에서 설명을 함께 봅니다.',guide:['디테일','다른 각도','연출 사진','크기 비교']},
+    {id:'use-a',concept:'활용형',name:'활용 A · 단계',description:'번호를 붙인 순서대로 사진과 설명을 보여줍니다. 레시피와 사용법에 맞습니다.',guide:['준비하기','만들기','곁들이기','마무리']},
+    {id:'use-b',concept:'활용형',name:'활용 B · 상황',description:'아침에, 선물로, 여행에서처럼 쓰는 상황별 카드로 보여줍니다.',guide:['아침에','선물로','여행에서','함께 쓰면']}
+  ];
+  const detailIds=detailTemplates.map(t=>t.id);
   // Saved projects using the earlier ten templates open with the closest new one.
   const legacyTemplates={classic:'launch',panorama:'launch',spotlight:'landing',browse:'mall',journal:'editorial',
     list:'spec',mosaic:'lookbook',collection:'gift',guide:'landing',compare:'spec'};
@@ -180,6 +193,7 @@
       brief:normalizeBrief(source.brief),
       template:templates.some(t=>t.id===template)?template:'launch',
       industry:Object.hasOwn(industries,source.industry)?source.industry:'beauty',
+      detailTemplate:detailIds.includes(source.detailTemplate)?source.detailTemplate:'basic-a',
       colors:Object.fromEntries(roles.filter(key=>hex(source.colors?.[key])).map(key=>[key,source.colors[key].toLowerCase()])),
       fontData,bodyFont:validFont(source.bodyFont)?source.bodyFont:'pretendard',
       bodyScale:['small','large'].includes(source.bodyScale)?source.bodyScale:'normal',
@@ -207,11 +221,13 @@
         seen.add(productId);
         const details=Object.fromEntries(detailFields.map(key=>[key,clean(product[key],1600)]));
         const info=Object.fromEntries(infoKeys.map(key=>[key,clean(product[key],600)]));
+        const blocks=(Array.isArray(product.blocks)?product.blocks.slice(0,8):[]).map(b=>b&&typeof b==='object'?
+          {title:clean(b.title,80),text:clean(b.text,1200),image:photo(b.image)}:null).filter(Boolean);
         const opt1=clean(product.opt1,20),opt1Values=clean(product.opt1Values,300),opt2=clean(product.opt2,20),opt2Values=clean(product.opt2Values,300);
         const price=integer(product.price,100000000),listPrice=integer(product.listPrice,100000000);
         return {id:productId,name:clean(product.name,100),category:clean(product.category,60),
           volume:clean(product.volume,60),price,listPrice:listPrice>price?listPrice:0,image:photo(product.image),
-          soldOut:product.soldOut===true,benefit:clean(product.benefit,100),opt1,opt1Values,opt2,opt2Values,...details,...info};
+          soldOut:product.soldOut===true,benefit:clean(product.benefit,100),opt1,opt1Values,opt2,opt2Values,blocks,...details,...info};
       })
     };
   }
@@ -226,7 +242,7 @@
     const key='studio-cart-'+(config.id||'preview');
     const inPreview=location.protocol==='about:';
     const items=config.products;
-    let previewRoute='';
+    let previewRoute=inPreview?config.startRoute||'':'';
     let cart={},selected=null,qty=1,opener=null,order=[],toastTimer;
     let query='',category='',sort='default',band='',compare=[],buyMode='once',cycleIndex=0,planId='',couponTaken=false,promoHidden=false;
     const find=id=>items.find(p=>p.id===id);
@@ -264,7 +280,7 @@
       close:'<path d="m6 6 12 12M18 6 6 18"/>',minus:'<path d="M6 12h12"/>',plus:'<path d="M6 12h12M12 6v12"/>'
     };
     const icon=name=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
-    const tool=(action,label,picture)=>'<button type="button" class="icon" data-action="'+action+'" aria-label="'+label+'">'+icon(picture)+(action==='cart'?'<span class="badge" data-count>'+count()+'</span>':'')+'</button>';
+    const tool=(action,label,picture)=>'<button type="button" class="icon" data-action="'+action+'" aria-label="'+(action==='cart'?label+' '+count():label)+'">'+icon(picture)+(action==='cart'?'<span class="badge" data-count>'+count()+'</span>':'')+'</button>';
     const image=(source,label,lazy=true)=>source?'<img src="'+source+'" alt="'+esc(label)+'">':
       '<div class="ph" role="img" aria-label="이미지 미등록"><span>이미지 미등록</span></div>';
     const btn=(action,label,extra='')=>'<button type="button" class="btn" data-action="'+action+'"'+extra+'>'+label+'</button>';
@@ -369,14 +385,16 @@
     }
     function detailSections(p){
       return sections.filter(([field])=>p[field]).map(([field,label],i)=>'<section class="info" aria-labelledby="info-'+i+'"><h2 id="info-'+i+'">'+label+'</h2>'+
-        (field==='faq'?faq(p[field]):paragraphs(p[field]))+'</section>').join('')+notice(p)+
-        '<section class="info" aria-labelledby="ship-title"><h2 id="ship-title">배송 · 교환 · 반품</h2>'+(config.shipping?paragraphs(config.shipping):need('배송비, 출고일, 교환·반품 조건'))+'</section>';
+        (field==='faq'?faq(p[field]):paragraphs(p[field]))+'</section>').join('')+notice(p)+shipping();
+    }
+    function shipping(){
+      return '<section class="info" id="d-ship" aria-labelledby="ship-title"><h2 id="ship-title">배송 · 교환 · 반품</h2>'+(config.shipping?paragraphs(config.shipping):need('배송비, 출고일, 교환·반품 조건'))+'</section>';
     }
     function notice(p){
       const rows=kind.info.filter(([k])=>k!=='sizeGuide'&&(p[k]||inPreview));
       const guide=kind.info.some(([k])=>k==='sizeGuide')&&(p.sizeGuide||inPreview)?
         '<section class="info" aria-labelledby="size-title"><h2 id="size-title">사이즈표</h2>'+(p.sizeGuide?'<p class="size-guide">'+esc(p.sizeGuide)+'</p>':need('치수별 실측 사이즈'))+'</section>':'';
-      return guide+(rows.length?'<section class="info notice" aria-labelledby="notice-title"><h2 id="notice-title">상품 정보 고시</h2><dl>'+
+      return guide+(rows.length?'<section class="info notice" id="d-notice" aria-labelledby="notice-title"><h2 id="notice-title">상품 정보 고시</h2><dl>'+
         rows.map(([k,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+(p[k]?esc(p[k]):need(label))+'</dd></div>').join('')+'</dl></section>':'');
     }
     function landing(){
@@ -555,12 +573,68 @@
     }
     const homes={launch,landing,mall,sale,editorial,lookbook,spec,subscribe,gift,local};
 
-    function detail(p){
+    // Product detail pages. config.detailTemplate picks one of eight layouts; all keep the
+    // buy box, options, mobile buy bar, product information and delivery terms.
+    const blocksOf=p=>(p.blocks||[]).filter(b=>b.title||b.text||b.image);
+    const blockImage=(b,p,i)=>b.image?image(b.image,b.title||p.name+' 상세 사진 '+(i+1)):'';
+    const blockCopy=(b,level='h2')=>(b.title?'<'+level+'>'+esc(b.title)+'</'+level+'>':'')+(b.text?paragraphs(b.text):'');
+    const noBlocks=()=>need('스토리 블록 (사진, 소제목, 본문)을 상품 탭에서 추가하세요');
+    const review='<section class="info" id="d-review" aria-labelledby="review-title"><h2 id="review-title">리뷰</h2><p>등록된 리뷰가 없습니다.</p></section>';
+    function related(p){
       const others=items.filter(x=>x.id!==p.id).slice(0,4);
-      return '<a class="crumb" href="#products">전체 상품</a><section class="pdp" aria-labelledby="pdp-title"><div class="pdp-media">'+image(p.image,p.name,false)+'</div>'+
-        '<div class="pdp-info">'+buyBox(p,'detail')+'</div></section>'+
-        '<div class="pdp-body">'+detailSections(p)+'<section class="info" aria-labelledby="review-title"><h2 id="review-title">리뷰</h2><p>등록된 리뷰가 없습니다.</p></section>'+
-        (others.length?'<section aria-labelledby="related-title">'+head('함께 보는 상품','related-title')+grid(others,'g4')+'</section>':'')+'</div>'+fixedBuy(p);
+      return others.length?'<section class="related" aria-labelledby="related-title">'+head('함께 보는 상품','related-title')+grid(others,'g4')+'</section>':'';
+    }
+    const top=(p,media,cls='')=>'<a class="crumb" href="#products">전체 상품</a><section class="pdp'+cls+'" aria-labelledby="pdp-title">'+media+
+      '<div class="pdp-info">'+buyBox(p,'detail')+'</div></section>';
+    const mainMedia=p=>'<div class="pdp-media">'+image(p.image,p.name,false)+'</div>';
+    const plain=p=>blocksOf(p).map((b,i)=>'<section class="info d-plain">'+(b.image?'<figure>'+blockImage(b,p,i)+'</figure>':'')+blockCopy(b)+'</section>').join('');
+    const body=(p,lead='')=>'<div class="pdp-body">'+lead+detailSections(p)+review+'</div>'+related(p);
+    const details={
+      'basic-a':p=>top(p,mainMedia(p))+body(p,plain(p)),
+      'basic-b':p=>{
+        const notes=notice(p);
+        return top(p,mainMedia(p))+'<nav class="d-tabs" aria-label="상세 정보 메뉴"><a href="#d-info" aria-current="true">상세 정보</a>'+
+          (notes.includes('id="d-notice"')?'<a href="#d-notice">상품 정보</a>':'')+'<a href="#d-ship">배송 · 교환</a><a href="#d-review">리뷰</a></nav>'+
+          '<div class="pdp-body"><div id="d-info">'+plain(p)+sections.filter(([field])=>p[field]).map(([field,label],i)=>'<section class="info" aria-labelledby="info-'+i+'"><h2 id="info-'+i+'">'+label+'</h2>'+
+          (field==='faq'?faq(p[field]):paragraphs(p[field]))+'</section>').join('')+'</div>'+notes+shipping()+review+'</div>'+related(p);
+      },
+      'story-a':p=>{
+        const list=blocksOf(p);
+        return top(p,mainMedia(p))+(list.length?'<div class="d-long">'+list.map((b,i)=>'<section class="d-scene">'+(b.image?'<figure>'+blockImage(b,p,i)+'</figure>':'')+
+          '<div class="d-copy">'+blockCopy(b)+'</div></section>').join('')+'</div>':noBlocks())+body(p);
+      },
+      'story-b':p=>{
+        const list=blocksOf(p);
+        return top(p,mainMedia(p))+(list.length?'<div class="d-zigzag">'+list.map((b,i)=>'<section class="d-row'+(b.image?'':' no-image')+'">'+(b.image?'<figure>'+blockImage(b,p,i)+'</figure>':'')+
+          '<div class="d-copy">'+blockCopy(b)+'</div></section>').join('')+'</div>':noBlocks())+body(p);
+      },
+      'gallery-a':p=>{
+        const list=blocksOf(p),shots=[{src:p.image,alt:p.name},...list.filter(b=>b.image).map((b,i)=>({src:b.image,alt:b.title||p.name+' 사진 '+(i+2)}))];
+        const notes=list.filter(b=>b.text);
+        return top(p,'<div class="d-gallery" role="group" aria-label="'+esc(p.name)+' 사진 '+shots.length+'장">'+shots.map((x,i)=>'<figure>'+image(x.src,x.alt,i>0)+'</figure>').join('')+'</div>',' d-gal-a')+
+          (notes.length?'<div class="pdp-body d-notes">'+notes.map(b=>'<section class="info">'+blockCopy(b)+'</section>').join('')+'</div>':list.length?'':noBlocks())+body(p);
+      },
+      'gallery-b':p=>{
+        const list=blocksOf(p),shots=[{src:p.image,alt:p.name},...list.filter(b=>b.image).map((b,i)=>({src:b.image,alt:b.title||p.name+' 사진 '+(i+2)}))];
+        const viewer='<div class="d-viewer"><div class="pdp-media d-main">'+image(shots[0].src,shots[0].alt,false)+'</div>'+
+          (shots.length>1?'<div class="d-thumbs" role="group" aria-label="사진 고르기">'+shots.map((x,i)=>'<button type="button" data-shot="'+i+'" data-alt="'+esc(x.alt)+'" aria-pressed="'+(i===0)+'" aria-label="사진 '+(i+1)+' 크게 보기">'+
+          image(x.src,'')+'</button>').join('')+'</div>':'')+'</div>';
+        return top(p,viewer,' d-gal-b')+(list.length?'<div class="d-mosaic">'+list.map((b,i)=>'<figure class="'+(b.image?'':'no-image')+'">'+blockImage(b,p,i)+
+          (b.title||b.text?'<figcaption>'+blockCopy(b)+'</figcaption>':'')+'</figure>').join('')+'</div>':noBlocks())+body(p);
+      },
+      'use-a':p=>{
+        const list=blocksOf(p);
+        return top(p,mainMedia(p))+(list.length?'<section class="d-steps" aria-labelledby="d-steps-title"><h2 id="d-steps-title">순서대로 보기</h2><ol>'+
+          list.map((b,i)=>'<li>'+(b.image?'<figure>'+blockImage(b,p,i)+'</figure>':'')+'<div><span class="d-num" aria-hidden="true">'+(i+1)+'</span>'+blockCopy(b,'h3')+'</div></li>').join('')+'</ol></section>':noBlocks())+body(p);
+      },
+      'use-b':p=>{
+        const list=blocksOf(p);
+        return top(p,mainMedia(p))+(list.length?'<section class="d-cases" aria-labelledby="d-cases-title"><h2 id="d-cases-title">이럴 때 좋아요</h2><div class="d-cards">'+
+          list.map((b,i)=>'<article class="d-card">'+(b.image?'<figure>'+blockImage(b,p,i)+'</figure>':'')+'<div>'+blockCopy(b,'h3')+'</div></article>').join('')+'</div></section>':noBlocks())+body(p);
+      }
+    };
+    function detail(p){
+      return (details[config.detailTemplate]||details['basic-a'])(p)+fixedBuy(p);
     }
     function render(focusMain=false){
       const target=(inPreview?previewRoute:location.hash).slice(1);
@@ -625,7 +699,7 @@
     }
     function saveCart(){
       store.set('',JSON.stringify(cart));
-      d.querySelectorAll('[data-count]').forEach(el=>{el.textContent=count();});
+      d.querySelectorAll('[data-count]').forEach(el=>{el.textContent=count();el.parentElement.setAttribute('aria-label','장바구니 '+count());});
     }
     function search(value){
       const q=value.trim().toLowerCase().replace(/\s/g,'');
@@ -663,9 +737,10 @@
         event.preventDefault();
         if(href==='#main'){d.getElementById('main').focus();return;}
         const target=href.slice(1);
-        const inPage=target&&!target.startsWith('p/')&&d.getElementById(target)&&!d.querySelector('main.is-detail');
+        const inPage=target&&!target.startsWith('p/')&&d.getElementById(target)&&(!d.querySelector('main.is-detail')||target.startsWith('d-'));
         if(modal.open)modal.close();
         if(inPage){
+          if(link.closest('.d-tabs'))link.closest('.d-tabs').querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a===link));
           d.getElementById(target).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
           const goal=d.getElementById(target);
           if(!goal.hasAttribute('tabindex'))goal.setAttribute('tabindex','-1');
@@ -673,6 +748,13 @@
           return;
         }
         go(href);return;
+      }
+      const shot=event.target.closest('[data-shot]');
+      if(shot){
+        const main=d.querySelector('.d-main img'),pick=shot.querySelector('img');
+        if(main&&pick){main.src=pick.src;main.alt=shot.dataset.alt||'';}
+        d.querySelectorAll('[data-shot]').forEach(b=>b.setAttribute('aria-pressed',String(b===shot)));
+        return;
       }
       const control=event.target.closest('[data-category],[data-band],[data-step]');
       if(control){
@@ -850,6 +932,67 @@ main>section,.land-main>section,.pdp-body>section{margin-top:clamp(48px,7vw,96px
 .field{display:grid;gap:6px;font-weight:600;margin-top:8px}
 .field select{min-height:48px;border:1px solid var(--ink);border-radius:var(--rMd);background:var(--surface);padding:8px 12px;font-weight:400}
 .pdp-body{max-width:820px}
+/* Detail layouts. Shared: related products and in-page sections under the sticky tabs. */
+.related{margin-top:clamp(40px,6vw,80px)}
+.is-detail [id^="d-"]{scroll-margin-top:72px}
+.d-plain figure{margin-bottom:16px;border-radius:var(--rMd);overflow:hidden;background:var(--wash)}
+.d-plain figure img{height:auto;max-height:560px;object-fit:contain}
+/* Basic B: tabs that stick to the top while reading */
+.d-tabs{position:sticky;top:0;z-index:4;display:flex;margin-top:clamp(32px,5vw,64px);background:var(--page);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.d-tabs a{flex:1 0 auto;display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 16px;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.d-tabs a[aria-current]{color:var(--ink);border-bottom-color:var(--ink)}
+.d-tabs a:hover{color:var(--ink)}
+.d-tabs+.pdp-body{margin-top:24px}
+/* Story A: one centred column, picture then words */
+.d-long{max-width:760px;margin:clamp(48px,8vw,112px) auto 0;display:grid;gap:clamp(48px,8vw,104px)}
+.d-scene figure{border-radius:var(--rLg);overflow:hidden;background:var(--wash)}
+.d-scene figure img{height:auto;aspect-ratio:4/3}
+.d-scene .d-copy{max-width:600px;margin:28px auto 0;text-align:center}
+.d-scene .d-copy:only-child{margin-top:0}
+.d-scene h2{font-size:calc(clamp(1.5rem,3.4vw,2.375rem)*var(--titleScale));margin-bottom:14px}
+.d-scene p{color:var(--muted);font-size:1.0625rem}
+.d-copy p+p{margin-top:12px}
+/* Story B: picture and words swap sides on each row */
+.d-zigzag{display:grid;gap:clamp(40px,6vw,88px);margin-top:clamp(48px,8vw,112px)}
+.d-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px);align-items:center}
+.d-row:nth-child(even) figure{order:2}
+.d-row.no-image{grid-template-columns:minmax(0,720px)}
+.d-row figure{border-radius:var(--rLg);overflow:hidden;aspect-ratio:5/4;background:var(--wash)}
+.d-row h2{font-size:calc(clamp(1.375rem,2.6vw,2rem)*var(--titleScale));margin-bottom:12px}
+.d-row p{color:var(--muted)}
+/* Gallery A: stacked photos, buy box follows */
+.d-gal-a{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}
+.d-gallery{display:grid;gap:8px}
+.d-gallery figure{background:var(--wash);border-radius:var(--rMd);overflow:hidden}
+.d-gallery img{height:auto;aspect-ratio:4/5}
+.d-gal-a .pdp-info{position:sticky;top:16px}
+.d-notes{margin-top:clamp(32px,5vw,64px)}
+/* Gallery B: one large photo, thumbnails, then a mosaic with notes */
+.d-viewer{display:grid;gap:10px;min-width:0}
+.d-thumbs{display:flex;gap:8px;overflow-x:auto;padding:3px}
+.d-thumbs button{flex:0 0 72px;width:72px;height:72px;padding:0;border:1px solid var(--line);border-radius:var(--rSm);overflow:hidden;background:var(--wash)}
+.d-thumbs button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.d-mosaic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3vw,40px) var(--space);margin-top:clamp(48px,7vw,96px)}
+.d-mosaic figure{display:grid;gap:14px;align-content:start}
+.d-mosaic figure>img,.d-mosaic figure>.ph{height:auto;aspect-ratio:4/3;border-radius:var(--rMd)}
+.d-mosaic h2{margin-bottom:4px;font-size:calc(1.25rem*var(--titleScale))}
+.d-mosaic figcaption p{color:var(--muted)}
+/* Use A: numbered steps */
+.d-steps,.d-cases{margin-top:clamp(48px,7vw,96px)}
+.d-steps>h2,.d-cases>h2{margin-bottom:24px}
+.d-steps ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space)}
+.d-steps li{display:grid;gap:14px;align-content:start}
+.d-steps figure{border-radius:var(--rMd);overflow:hidden;aspect-ratio:4/3;background:var(--wash)}
+.d-num{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--onAccent);font-weight:700;margin-bottom:10px}
+.d-steps h3{margin-bottom:6px}
+.d-steps p{color:var(--muted)}
+/* Use B: situation cards */
+.d-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space)}
+.d-card{display:grid;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--rLg);overflow:hidden}
+.d-card figure{aspect-ratio:3/2;background:var(--wash)}
+.d-card>div{padding:20px}
+.d-card h3{margin-bottom:6px}
+.d-card p{color:var(--muted)}
 .info{border-top:1px solid var(--line);padding-top:24px}
 .options{display:grid;gap:4px;margin:12px 0 4px}
 .field select[aria-invalid=true]{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
@@ -1097,6 +1240,19 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
   .story-media{min-height:0;aspect-ratio:3/2}
   .pdp-media{border-radius:var(--rMd);max-height:52svh;aspect-ratio:auto;height:min(92vw,52svh)}
   .pdp-media img{object-fit:contain}
+  .d-row,.d-row.no-image,.d-mosaic{grid-template-columns:1fr}
+  .d-row:nth-child(even) figure{order:0}
+  .d-long{gap:48px}
+  .d-scene figure{margin-inline:-16px;border-radius:0}
+  .d-scene h2{font-size:calc(1.625rem*var(--titleScale))}
+  .d-gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}
+  .d-gallery figure{flex:0 0 84%;scroll-snap-align:center}
+  .d-gallery figure:only-child{flex-basis:100%}
+  .d-gallery img{aspect-ratio:1}
+  .d-gal-a .pdp-info{position:static}
+  .d-tabs{margin-inline:-16px;padding-inline:8px}
+  .d-tabs a{flex:0 0 auto;padding:0 12px}
+  .d-scene .d-copy{text-align:left}
   .pdp .buy-actions,.pdp .stepper,.pdp .total,.t-landing .land-buy .buy-actions{display:none}
   .fixed-buy{display:flex;align-items:center;justify-content:space-between;gap:12px;position:fixed;inset-inline:0;bottom:0;z-index:6;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--page);border-top:1px solid var(--line)}
   .fixed-buy strong{font-size:1.125rem}
@@ -1168,11 +1324,12 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 `;
-  function build(input) {
+  function build(input,options={}) {
     const normalized=normalize(input);
     const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,...data}=normalized;
     data.brand=data.brand||'내 스토어';
     data.products=data.products.filter(product=>product.name);
+    data.startRoute=typeof options.route==='string'&&/^#p\/[a-z0-9-]{1,60}$/i.test(options.route)&&data.products.some(x=>'#p/'+x.id===options.route)?options.route:'';
     const kind=industries[data.industry];
     data.industryInfo={volume:kind.volume,sections:kind.sections,info:kind.info.map(key=>[key,infoLabels[key]])};
     const t=tokens(data);
@@ -1186,7 +1343,7 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
       '<dialog id="shop-dialog" aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button type="button" class="close" data-action="close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="dialog-body"></div></dialog>'+
       '<script>('+storefront.toString()+')('+json+');</script></body></html>';
   }
-  const api={normalize,build,tokens,templates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
+  const api={normalize,build,tokens,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.StorefrontStudio=api;
 })(globalThis);
