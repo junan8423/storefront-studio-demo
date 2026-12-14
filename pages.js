@@ -27,7 +27,11 @@ function StudioPageKit(){
     {id:'checkout',name:'주문서',group:'member',desc:'배송지, 할인, 결제 수단을 정하고 결제합니다.'},
     {id:'done',name:'주문 완료',group:'member',desc:'주문번호와 입금 안내를 보여 줍니다.'},
     {id:'profile',name:'회원정보 수정',group:'member',desc:'회원 정보, 배송 주소록, 회원 탈퇴입니다.'},
-    {id:'points',name:'쿠폰·적립금',group:'member',desc:'보유 쿠폰, 받을 수 있는 쿠폰, 적립금입니다.'}
+    {id:'points',name:'쿠폰·적립금',group:'member',desc:'보유 쿠폰, 받을 수 있는 쿠폰, 적립금입니다.'},
+    {id:'brand',name:'브랜드 소개',group:'info',desc:'브랜드 선언, 이야기, 지키는 가치, 매장 안내입니다.'},
+    {id:'guide',name:'이용 안내',group:'info',desc:'주문, 결제, 배송, 교환·반품, 환불 안내입니다.'},
+    {id:'terms',name:'이용약관',group:'info',desc:'쇼핑몰 이용약관입니다.'},
+    {id:'privacy',name:'개인정보 처리방침',group:'info',desc:'개인정보를 어떻게 처리하는지 알립니다.'}
   ];
   const SORT_KEYS=['rec','new','low','high','review'];
   const SOCIAL_KEYS=['kakao','naver','passport','apple'];
@@ -55,6 +59,9 @@ function StudioPageKit(){
     const shop=s.shop&&typeof s.shop==='object'?s.shop:{};
     const whole=(value,min,max,fallback)=>{const n=Number(value);return value!==''&&value!=null&&Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback;};
     const mem=s.member&&typeof s.member==='object'?s.member:{};
+    const inf=s.info&&typeof s.info==='object'?s.info:{},biz=s.biz&&typeof s.biz==='object'?s.biz:{};
+    const legal=x=>({text:c(x?.text,40000),date:h.day(x?.date),reviewed:x?.reviewed===true});
+    const values=Array.isArray(inf.values)?inf.values:[];
     // Checkbox groups keep their saved true/false; unsaved keys fall back to the defaults.
     const flags=(src,keys,def)=>Object.fromEntries(keys.map(k=>[k,src&&typeof src==='object'&&typeof src[k]==='boolean'?src[k]:def.includes(k)]));
     const arrivals={};
@@ -79,7 +86,10 @@ function StudioPageKit(){
         shipFee:whole(shop.shipFee,0,100000,0),freeOver:whole(shop.freeOver,0,10000000,0)},
       member:{social:flags(mem.social,SOCIAL_KEYS,['kakao','naver']),loginFirst:mem.loginFirst==='id'?'id':'social',age14:mem.age14!==false,marketing:mem.marketing!==false,
         joinPerk:c(mem.joinPerk,80),pay:flags(mem.pay,PAY_KEYS,['card','bank','naverpay','kakaopay']),bankInfo:c(mem.bankInfo,120),bankDays:whole(mem.bankDays,1,14,3),
-        returnFee:whole(mem.returnFee,0,100000,0),exchangeFee:whole(mem.exchangeFee,0,200000,0),returnAddr:c(mem.returnAddr,160)}
+        returnFee:whole(mem.returnFee,0,100000,0),exchangeFee:whole(mem.exchangeFee,0,200000,0),returnAddr:c(mem.returnAddr,160)},
+      info:{values:[0,1,2].map(i=>({title:c(values[i]?.title,30),text:c(values[i]?.text,200)})),terms:legal(inf.terms),privacy:legal(inf.privacy)},
+      biz:{name:c(biz.name,60),ceo:c(biz.ceo,40),regNo:/^[0-9-]{0,14}$/.test(c(biz.regNo,14))?c(biz.regNo,14):'',mailNo:c(biz.mailNo,60),addr:c(biz.addr,160),
+        officer:c(biz.officer,40),officerMail:/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(c(biz.officerMail,80))?c(biz.officerMail,80):'',hosting:c(biz.hosting,60)}
     };
   }
   function status(e,today){

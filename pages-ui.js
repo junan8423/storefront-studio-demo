@@ -4,7 +4,7 @@
 (function(){
   const kit=api&&api.pages;
   if(!kit)return;
-  let eventId='',route='#pg/event',previewAuth=true;
+  let eventId='',route='#pg/event',previewAuth=true,undoDraft=null;
   const open=new Set(['event']);
   const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
   const blank=()=>api.normalize({products:[]}).pages;
@@ -135,8 +135,32 @@
         inp('member.returnAddr','반품 받을 주소',M.returnAddr,{max:160,placeholder:'예) (00000) 서울시 ○○구 ○○로 00, 0층 반품 담당'})+
         '<p class="hint">상품 상세의 교환·반품 안내, 카페24 배송 설정과 같은 값을 적으세요.</p></div>'+
       '<div class="block-tools">'+['login','join','my','orders','checkout','profile','points'].map(id=>view('#pg/'+id,kit.byId[id].name)).join('')+view('#pg/orders/EX-1','주문 상세')+view('#pg/claim/EX-2','반품 신청')+'</div>');
+    const IK=api.info,I=P.info,BZ=P.biz;
+    const legalBox=(kind,name)=>{
+      const doc=I[kind],prev=undoDraft&&undoDraft.kind===kind;
+      return '<div data-pg-page="#pg/'+kind+'"><h3 class="pg-sub">'+name+'</h3>'+
+        '<p class="hint">'+(doc.text?'초안을 다시 채우면 지금 내용이 바뀝니다. 바로 아래 "되돌리기"로 한 번 되돌릴 수 있습니다.':'쇼핑몰 설정 값(가입 항목, 결제 수단, 반품 조건, 사업자 정보)으로 고칠 수 있는 초안을 만듭니다.')+
+        ' [확인 필요]로 표시된 곳을 채우고 법률 검토를 받은 뒤 게시하세요.</p>'+
+        '<div class="sx-toolbar"><button type="button" class="button" data-pg-act="draft" data-pg-kind="'+kind+'">'+(doc.text?'초안으로 다시 채우기':'초안 채우기')+'</button>'+
+        (prev?'<button type="button" class="button" data-pg-act="undo-draft" data-pg-kind="'+kind+'">되돌리기</button>':'')+'</div>'+
+        '<div class="field-row">'+inp('info.'+kind+'.date','시행일',doc.date,{type:'date'})+'</div>'+
+        inp('info.'+kind+'.text',name+' 본문',doc.text,{area:true,max:40000,rows:12,help:'"제1조(목적)", "1. 처리 목적" 같은 제목 줄로 목차가 자동으로 만들어집니다.'})+
+        chk('info.'+kind+'.reviewed','법률 검토 완료 (체크 전에는 미리보기에 검토 필요 표시가 붙고 납품 전 확인 목록에 올라갑니다)',doc.reviewed)+'</div>';
+    };
+    const info=section('info','브랜드 · 법정 표기','#pg/brand','<p class="hint">브랜드 소개, 이용 안내, 이용약관, 개인정보 처리방침, 푸터 사업자 정보입니다. 이용 안내는 회원 · 주문, 상품 진열, 브랜드 탭에 입력한 값으로 자동으로 채워집니다.</p>'+
+      '<div data-pg-page="#pg/brand"><h3 class="pg-sub">브랜드 소개</h3><p class="hint">헤드라인, 소개, 스토리, 사진, 주소와 영업시간은 브랜드 탭 값을 씁니다. 여기서는 브랜드가 지키는 가치 3개를 적습니다.</p>'+
+        [0,1,2].map(i=>'<fieldset class="sx-rows"><legend>가치 '+(i+1)+'</legend>'+inp('info.values.'+i+'.title','키워드',I.values[i].title,{max:30,placeholder:['예) 깨끗한 원료','예) 피부 고민','예) 더 나은 포장'][i]})+
+          inp('info.values.'+i+'.text','설명',I.values[i].text,{area:true,max:200,rows:2,help:'실제로 하는 일만 적습니다. 효능·인증 표현은 근거가 있을 때만 씁니다.'})+'</fieldset>').join('')+'</div>'+
+      '<div data-pg-page="#pg/guide"><h3 class="pg-sub">사업자 정보 (푸터)</h3><p class="hint">비워 둔 칸이 하나라도 채워지면 브랜드 탭의 "사업자 정보" 글 대신 이 칸들을 씁니다. 고객센터 전화·이메일은 고객센터 연락처 값을 씁니다. [규제 확인 필요] 표시 의무 항목은 전자상거래법 기준으로 확인하세요.</p>'+
+        '<div class="field-row">'+inp('biz.name','상호',BZ.name,{max:60})+inp('biz.ceo','대표자',BZ.ceo,{max:40})+'</div>'+
+        '<div class="field-row">'+inp('biz.regNo','사업자등록번호',BZ.regNo,{max:14,placeholder:'000-00-00000',help:'10자리를 넣으면 푸터에 "사업자정보확인" 링크가 붙습니다.'})+inp('biz.mailNo','통신판매업 신고번호',BZ.mailNo,{max:60,placeholder:'2026-서울강남-0000'})+'</div>'+
+        inp('biz.addr','사업장 주소',BZ.addr,{max:160})+
+        '<div class="field-row">'+inp('biz.officer','개인정보 보호책임자',BZ.officer,{max:40})+inp('biz.officerMail','책임자 연락 이메일',BZ.officerMail,{type:'email',max:80})+'</div>'+
+        inp('biz.hosting','호스팅 제공자',BZ.hosting,{max:60,placeholder:'예) 카페24(주)'})+'</div>'+
+      legalBox('terms','이용약관')+legalBox('privacy','개인정보 처리방침')+
+      '<div class="block-tools">'+['brand','guide','terms','privacy'].map(id=>view('#pg/'+id,kit.byId[id].name)).join('')+'</div>');
     return (window.wordingBox?wordingBox(project,'pages'):'')+'<p class="hint">쇼핑몰 운영에 필요한 공용 페이지입니다. 카페24로 납품할 때는 납품 탭의 "공용 페이지 ZIP"에 화면별 HTML, 공통 CSS, 적용 안내가 함께 들어갑니다.</p>'+
-      toggles+shop+member+cs+events+benefit+review+notice+faq+inquiry;
+      toggles+shop+member+info+cs+events+benefit+review+notice+faq+inquiry;
   }
 
   // ---- editing ----
@@ -209,6 +233,20 @@
       P.events.push({id,title:'',start:localDay(),end:'',image:'',summary:'',target:'',benefit:'',coupon:'',howto:'',caution:'',products:[],sections:[]});
       eventId=id;route='#pg/event/'+id;
       changed(project,'#'+fid('events.'+(P.events.length-1)+'.title'));renderPreview();return;
+    }
+    if(act==='draft'||act==='undo-draft'){
+      const kind=button.dataset.pgKind,doc=P.info[kind];
+      if(!doc||!api.info)return;
+      if(act==='undo-draft'){if(undoDraft&&undoDraft.kind===kind){doc.text=undoDraft.text;undoDraft=null;report('초안 채우기 전 내용으로 되돌렸습니다.');}}
+      else{
+        undoDraft={kind,text:doc.text};
+        doc.text=api.info.draft(kind,{brand:project.brand,biz:P.biz,cs:{phone:P.cs.phone||project.phone,email:P.cs.email},member:P.member,today:doc.date||localDay(),pixel:Boolean(project.ads&&project.ads.pixel)});
+        if(!doc.date)doc.date=localDay();
+        doc.reviewed=false;
+        report((kind==='terms'?'이용약관':'개인정보 처리방침')+' 초안을 채웠습니다. [확인 필요] 표시를 채우고 법률 검토를 받으세요.');
+      }
+      route='#pg/'+kind;
+      changed(project,'[data-pg-act="draft"][data-pg-kind="'+kind+'"]');renderPreview();return;
     }
     if(act==='starter'){
       const room=kit.LIMIT.faqs-P.faqs.length;

@@ -9,6 +9,8 @@
   const shopKit=shopKitSource?shopKitSource():null;
   const memberKitSource=typeof root.StudioMemberKit==='function'?root.StudioMemberKit:typeof require==='function'?require('./member.js'):null;
   const memberKit=memberKitSource?memberKitSource():null;
+  const infoKitSource=typeof root.StudioInfoKit==='function'?root.StudioInfoKit:typeof require==='function'?require('./info.js'):null;
+  const infoKit=infoKitSource?infoKitSource():null;
   // Colour roles: page (bg), surface, wash (surface-muted), ink (text), muted, line (border), accent (primary).
   // Derived in tokens(): onAccent, accentHover, focus, danger, success.
   const palettes = {
@@ -356,12 +358,23 @@
         tool('search','검색','search')+tool('account','마이페이지','account')+cart+'</div></header>';
     }
     function pageLinks(){
-      return [['event','이벤트'],['benefit','혜택'],['review','리뷰'],['notice','공지사항'],['faq','자주 묻는 질문'],['cs','고객센터']].filter(([id])=>pageOn(id)).map(([id,name])=>['#pg/'+id,name]);
+      return [['brand','브랜드'],['event','이벤트'],['benefit','혜택'],['review','리뷰'],['notice','공지사항'],['faq','자주 묻는 질문'],['cs','고객센터']].filter(([id])=>pageOn(id)).map(([id,name])=>['#pg/'+id,name]);
+    }
+    function bizBlock(){
+      const P=config.pages||{},cs={phone:(P.cs&&P.cs.phone)||config.phone,email:P.cs&&P.cs.email};
+      const html=infoKit&&P.biz?infoKit.footerBiz(P.biz,cs,esc):'';
+      if(!html)return config.business?'<p class="biz">'+esc(config.business)+'</p>':need('사업자 정보(상호, 대표자, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터)');
+      const miss=infoKit.BIZ_NEEDED.filter(([k])=>!P.biz[k]).map(([,v])=>v);
+      return html+(miss.length?need('사업자 정보 빈 칸: '+miss.join(', ')+' (페이지 탭 → 브랜드 · 법정 표기)'):'');
+    }
+    function legalLinks(){
+      const L=[['terms','이용약관'],['privacy','개인정보 처리방침'],['guide','이용 안내']].filter(([id])=>pageOn(id));
+      return L.length?'<nav class="foot-legal" aria-label="약관과 정책">'+L.map(([id,n])=>'<a href="#pg/'+id+'"'+(id==='privacy'?' class="is-strong"':'')+'>'+esc(n)+'</a>').join('')+'</nav>':'';
     }
     function footer(){
       const links=pageLinks();
       return '<footer class="shop-foot">'+(links.length?'<nav class="foot-nav" aria-label="쇼핑몰 안내">'+links.map(([href,name])=>'<a href="'+href+'">'+esc(name)+'</a>').join('')+'</nav>':'')+'<div><strong class="wordmark">'+esc(config.brand)+'</strong>'+
-        (config.business?'<p class="biz">'+esc(config.business)+'</p>':need('사업자 정보(상호, 대표자, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터)'))+
+        bizBlock()+legalLinks()+
         '</div><p class="demo-note">스토어 미리보기입니다. 주문과 상담은 시연용이며 실제 결제가 일어나지 않습니다.</p></footer>';
     }
 
@@ -688,6 +701,7 @@
     const pageKit=typeof StudioPageKit==='function'?StudioPageKit():null;
     const shopKit=typeof StudioShopKit==='function'?StudioShopKit():null;
     const memberKit=typeof StudioMemberKit==='function'?StudioMemberKit():null;
+    const infoKit=typeof StudioInfoKit==='function'?StudioInfoKit():null;
     const lineUnit=(key,mode)=>{const p=productOf(key);return mode==='sub'?Math.round(p.price*(100-config.subscribeDiscount)/100):p.price;};
     const current=()=>(inPreview?previewRoute:location.hash).slice(1);
     const onCart=()=>current()==='pg/cart';
@@ -699,7 +713,9 @@
         (shopKit?shopKit.render(route,{esc,need,inPreview,today,image,card,price,won,data:config.pages,products:items,wish,recent,query:shopQuery,
           cart:Object.entries(cart),picked:Object.keys(cart).filter(k=>!unpicked.has(k)),productOf,optionText}):null)||
         (memberKit?memberKit.render(route,{esc,need,inPreview,today,image,won,data:config.pages,products:items,productOf,optionText,unit:lineUnit,auth,profile,orders:placed,exState,
-          guestView,pending,coupons:couponsTaken,wishCount:wish.length}):null);
+          guestView,pending,coupons:couponsTaken,wishCount:wish.length}):null)||
+        (infoKit?infoKit.render(route,{esc,need,inPreview,image,data:config.pages,shipping:config.shipping,
+          brandInfo:{name:config.brand,headline:config.headline,introduction:config.introduction,story:config.story,storyImage:config.storyImage,address:config.address,hours:config.hours}}):null);
     }
     // Re-renders the current page in place (cart and wishlist edits) and puts focus back where it was.
     function rerender(selector){
@@ -783,6 +799,7 @@
       if(page&&shopKit)shopKit.mount(d.getElementById('main'),{recentQ:list=>{if(Array.isArray(list)){store.set('-q',JSON.stringify(list.slice(0,10)));return list;}return listOf('-q',10);},setQuery:q=>{shopQuery=q;}});
       if(page)pageKit.mount(d.getElementById('main'),{say,shipping:source=>open('배송 · 교환 안내','<p>'+esc(config.shipping||'배송과 교환 안내를 준비 중입니다.').replace(/\n/g,'<br>')+'</p>',source)});
       if(page&&memberKit)memberKit.mount(d.getElementById('main'),memberHelpers);
+      if(page&&infoKit)infoKit.mount(d.getElementById('main'));
       const deep=target==='pg/profile/addrs'&&d.getElementById('mb-addr-h');
       const anchor=deep||['products','story','visit','about','plan','picks','buy','essay-products'].includes(target)&&d.getElementById(target);
       if(anchor)anchor.scrollIntoView();
@@ -1182,6 +1199,12 @@ main>section,.land-main>section,.pdp-body>section{margin-top:clamp(48px,7vw,96px
 .foot-nav a:hover{text-decoration:underline;text-underline-offset:3px}
 .shop-foot .wordmark{display:block;text-align:left;font-size:1.125rem}
 .biz{margin-top:8px;color:var(--muted);max-width:60ch}
+.biz span{display:inline-block;margin-right:12px}
+.biz a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.foot-legal{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:8px}
+.foot-legal a{display:inline-flex;align-items:center;min-height:44px;color:var(--muted)}
+.foot-legal a.is-strong{color:var(--ink);font-weight:700}
+.foot-legal a:hover{text-decoration:underline;text-underline-offset:3px}
 .demo-note{color:var(--muted);max-width:44ch}
 .chat{position:fixed;right:16px;bottom:16px;z-index:5;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 6px 20px rgb(0 0 0 / .12)}
 #shop-status{position:fixed;left:50%;bottom:24px;z-index:30;transform:translate(-50%,16px);opacity:0;pointer-events:none;max-width:min(92vw,420px);background:var(--ink);color:var(--page);padding:12px 18px;border-radius:var(--rMd);font-size:.9375rem;transition:opacity .2s ease-out,transform .2s ease-out}
@@ -1511,12 +1534,12 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
     return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
       '<meta name="theme-color" content="'+t.page+'">'+
       (data.introduction?'<meta name="description" content="'+String(data.introduction).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';').replace(/\s+/g,' ').slice(0,150)+'">':'')+
-      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+(shopKit?shopKit.css:'')+(memberKit?memberKit.css:'')+'</style></head>'+
+      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+(shopKit?shopKit.css:'')+(memberKit?memberKit.css:'')+(infoKit?infoKit.css:'')+'</style></head>'+
       '<body class="t-'+data.template+'"><div id="storefront"></div><p id="shop-status" role="status" aria-live="polite"></p>'+
       '<dialog id="shop-dialog" aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button type="button" class="close" data-action="close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="dialog-body"></div></dialog>'+
-      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+(memberKitSource?'var StudioMemberKit='+memberKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
+      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+(memberKitSource?'var StudioMemberKit='+memberKitSource.toString()+';':'')+(infoKitSource?'var StudioInfoKit='+infoKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
   }
-  const api={normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,member:memberKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
+  const api={normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,member:memberKit,info:infoKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.StorefrontStudio=api;
 })(globalThis);

@@ -235,7 +235,7 @@ function renderHandoff(project){
     '<div class="field-row">'+selectField('stage','제작 상태',project.stage,stages)+
     field('estimate','제작 견적 (원)',project.estimate,{type:'number',max:1000000000})+'</div>'+
     field('shipping','배송·교환 및 고객 안내',project.shipping,{area:true,max:1800})+
-    field('business','사업자 정보 (푸터)',project.business,{area:true,max:600,placeholder:'상호, 대표자, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터',help:'전자상거래 사이트 푸터에 표시하는 정보입니다. 비워 두면 미리보기에 [콘텐츠 필요]로 표시됩니다.'})+
+    field('business','사업자 정보 (푸터)',project.business,{area:true,max:600,placeholder:'상호, 대표자, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터',help:'페이지 탭 → 브랜드 · 법정 표기에서 칸별로 입력하면 그 값이 우선합니다. 전자상거래 사이트 푸터에 표시하는 정보입니다. 비워 두면 미리보기에 [콘텐츠 필요]로 표시됩니다.'})+
     '<h3>납품 리포트</h3><p class="hint">고객에게 함께 보낼 품질 확인서입니다. 검사 기록이 없으면 4개 폭 검사를 먼저 실행한 뒤 엽니다.</p><button type="button" class="button" data-report>납품 리포트 PDF</button>'+
     '<div id="review-box">'+(window.StudioFeedback?StudioFeedback.renderFeedback(project):'')+'</div>'+
     '<h3>프로젝트 정리</h3><p class="hint">납품이 끝난 프로젝트는 전체 백업을 받은 뒤 지울 수 있습니다.</p><button type="button" class="button danger" id="remove-project">이 프로젝트 삭제</button>'+

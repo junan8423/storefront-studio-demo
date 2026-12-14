@@ -271,7 +271,7 @@ function pagesCommonCss(p){
     '.sf-page .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}\n.sf-page .more{color:var(--muted);text-decoration:underline;text-underline-offset:3px}\n'+
     '.sf-page .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;border:1px solid var(--accent);border-radius:var(--rBtn);background:var(--accent);color:var(--onAccent);font-weight:650;text-decoration:none}\n'+
     '.sf-page .btn:focus-visible,.sf-page a:focus-visible,.sf-page summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}\n'+
-    scopeCss(api.pages.css,'.sf-page')+'\n'+scopeCss(api.sections.css,'.sf-page');
+    scopeCss(api.pages.css,'.sf-page')+'\n'+scopeCss(api.sections.css,'.sf-page')+(api.info?'\n'+scopeCss(api.info.css,'.sf-page'):'');
 }
 function cafePageFiles(project){
   const p=api.normalize(project),kit=api.pages,data=p.pages;
@@ -399,7 +399,7 @@ ${data.on.best?'- 베스트 순서'+(S.bestNote?' (기준: '+S.bestNote+')':' (�
     if(data.on.claim&&!M.returnAddr)checks.push('교환·반품: 반품 받을 주소');
     if(M.social.passport)checks.push('개인정보 처리방침: 쇼핑패스포트 수집 항목 추가');
     const screen={login:'로그인 · /member/login.html',join:'회원가입 · /member/agreement.html (약관 동의부터 시작)',find:'아이디·비밀번호 찾기 · 주소는 스킨에서 확인',
-      my:'마이페이지 · 주소는 스킨에서 확인',orders:'주문 내역·주문 상세 · 주소는 스킨에서 확인',claim:'취소·교환·반품 신청 · 주문 상세에서 들어가는 기본 화면',
+      my:'마이페이지 · /myshop/index.html',orders:'주문 내역·주문 상세 · /myshop/order/list.html',claim:'취소·교환·반품 신청 · 주문 상세에서 들어가는 기본 화면',
       checkout:'주문서 · 주소는 스킨에서 확인',done:'주문 완료 · 주소는 스킨에서 확인',profile:'회원정보 수정·배송 주소록 · 주소는 스킨에서 확인',points:'쿠폰·적립금 · 주소는 스킨에서 확인'};
     text.push(['member/member-guide.txt',`회원·주문 화면 적용 안내 · ${p.brand}
 
@@ -445,6 +445,52 @@ ${M.pay.bank?'- 무통장 입금 계좌: '+(M.bankInfo||'(비어 있음)')+' / �
 - 접근성: 모든 입력칸에 이름표, 필수 표시는 글자("필수")로, 오류는 aria-describedby로 칸과 연결, 상태 변경은 화면 낭독기에 알림.
 `]);
   }
+  // Brand, guide and legal pages: Cafe24 default screens, so brand/guide ship as content fragments and the legal texts as plain text for the admin.
+  const infoOn=['brand','guide','terms','privacy'].filter(id=>data.on[id]);
+  if(infoOn.length&&api.info){
+    const IK=api.info,I=data.info,BZ=data.biz;
+    const ihref=r=>({login:'/member/login.html',orders:'/myshop/order/list.html',terms:'/member/agreement.html',privacy:'/member/privacy.html',guide:'/shopinfo/guide.html',brand:'/shopinfo/company.html'})[r]||'#replace-'+r;
+    const ictx={esc:safe,need:()=>'',inPreview:false,static:true,href:ihref,data,shipping:p.shipping,
+      image:(value,alt)=>value?'<img src="'+src(value)+'" alt="'+safe(alt)+'" loading="lazy">':'',
+      brandInfo:{name:p.brand,headline:p.headline,introduction:p.introduction,story:p.story,storyImage:p.storyImage,address:p.address,hours:p.hours}};
+    const frag=(id,label,url)=>{const out=IK.render(id,ictx);if(out)docs.push(['pages/'+id+'.html','<!-- Storefront Studio · '+safe(label)+' · '+url+' 화면 내용 자리에 붙여 넣습니다 -->\n<!-- 공통 CSS(pages/common.css)를 스킨에 먼저 등록해야 모양이 나옵니다. -->\n<div class="sf-page">\n'+out.html+'\n</div>\n']);};
+    if(data.on.brand){frag('brand','브랜드 소개','/shopinfo/company.html');if(!I.values.some(v=>v.title))checks.push('브랜드 소개: 지키는 가치 3개');if(!p.headline)checks.push('브랜드 소개: 한 줄 선언(헤드라인)');}
+    if(data.on.guide)frag('guide','이용 안내','/shopinfo/guide.html');
+    for(const [id,name] of [['terms','이용약관'],['privacy','개인정보 처리방침']]){
+      if(!data.on[id])continue;
+      const doc=I[id];
+      if(!doc.text){checks.push(name+': 본문이 비어 있음');continue;}
+      text.push(['info/'+id+'.txt',doc.text+'\n']);
+      if(!doc.reviewed)checks.push(name+': 법률 검토 전 초안 (페이지 탭에서 "법률 검토 완료" 체크 전)');
+      const left=(doc.text.match(/\[확인 필요[^\]]*\]/g)||[]).length;
+      if(left)checks.push(name+': [확인 필요] 표시 '+left+'곳');
+    }
+    const miss=IK.BIZ_NEEDED.filter(([k])=>!BZ[k]).map(([,v])=>v);
+    if(miss.length)checks.push('사업자 정보: '+miss.join(', '));
+    const link=IK.ftc(BZ.regNo);
+    text.push(['info/info-guide.txt',`브랜드·이용 안내·약관 적용 안내 · ${p.brand}
+
+네 화면 모두 카페24 기본 화면입니다. 주소는 2026-12 실제 카페24 쇼핑몰에서 확인했습니다. 스킨 코드는 바꾸지 않습니다.
+
+1. 브랜드 소개 · /shopinfo/company.html${data.on.brand?'\n   pages/brand.html 내용을 디자인 편집 창에서 회사 소개 화면의 본문 자리에 붙여 넣습니다. 사진은 README 2번대로 먼저 올립니다.':'\n   쓰지 않습니다.'}
+2. 이용 안내 · /shopinfo/guide.html${data.on.guide?'\n   pages/guide.html 내용을 이용 안내 화면의 본문 자리에 붙여 넣습니다. 결제 수단, 입금 기한, 배송비, 반품비는 관리자 설정과 같은지 다시 확인합니다.':'\n   쓰지 않습니다.'}
+3. 이용약관 · /member/agreement.html${data.on.terms?(I.terms.text?'\n   info/terms.txt 내용을 관리자의 이용약관 설정에 붙여 넣습니다. (메뉴 위치는 관리자에서 "이용약관"으로 검색해 확인)\n   상태: '+(I.terms.reviewed?'법률 검토 완료로 표시됨':'법률 검토 전 초안')+(I.terms.date?' · 시행일 '+I.terms.date:''):'\n   본문이 비어 있습니다.'):'\n   쓰지 않습니다.'}
+4. 개인정보 처리방침 · /member/privacy.html${data.on.privacy?(I.privacy.text?'\n   info/privacy.txt 내용을 관리자의 개인정보 처리방침 설정에 붙여 넣습니다. (메뉴 위치는 관리자에서 "개인정보처리방침"으로 검색해 확인)\n   상태: '+(I.privacy.reviewed?'법률 검토 완료로 표시됨':'법률 검토 전 초안')+(I.privacy.date?' · 시행일 '+I.privacy.date:''):'\n   본문이 비어 있습니다.'):'\n   쓰지 않습니다.'}
+   간편 로그인·위탁 업체·광고 추적 도구가 바뀌면 처리방침도 같이 고칩니다. 위탁 항목은 2026-09-28부터 바뀐 작성 기준이 있으니 최신 지침을 확인합니다.
+5. 푸터 사업자 정보
+   스킨 푸터는 관리자의 쇼핑몰 기본 정보 값을 그대로 보여 줍니다. 아래 값을 기본 정보에 입력합니다. (메뉴 위치는 관리자에서 "기본 정보"로 검색해 확인)
+   - 상호: ${BZ.name||'(비어 있음)'}
+   - 대표자: ${BZ.ceo||'(비어 있음)'}
+   - 사업자등록번호: ${BZ.regNo||'(비어 있음)'}
+   - 통신판매업 신고번호: ${BZ.mailNo||'(비어 있음)'}
+   - 사업장 주소: ${BZ.addr||'(비어 있음)'}
+   - 고객센터: ${data.cs.phone||p.phone||'(비어 있음)'}${data.cs.email?' / '+data.cs.email:''}
+   - 개인정보 보호책임자: ${BZ.officer||'(비어 있음)'}${BZ.officerMail?' / '+BZ.officerMail:''}
+   - 호스팅 제공자: ${BZ.hosting||'(비어 있음)'}
+   - 사업자정보확인 링크: ${link||'(사업자등록번호 10자리를 넣으면 만들어집니다)'}
+   푸터 링크 순서: 이용약관 · 개인정보 처리방침(굵게) · 이용 안내. [규제 확인 필요] 푸터 표시 의무 항목은 전자상거래법 기준으로 운영자가 확인합니다.
+`]);
+  }
   const placeholders=[...new Set(docs.map(([,h])=>h.match(/#replace-[a-z0-9-]+/gi)||[]).flat())];
   const couponName=k=>{
     const m=/^coupon-ev-(.+)$/.exec(k),b=/^coupon-b-(\d+)$/.exec(k);
@@ -481,9 +527,11 @@ ${placeholders.map(x=>'   - '+x+' → '+replaceName(x.slice(9))).join('\n')||'  
    - 공지사항·FAQ·후기·1:1 문의·상품 Q&A: 카페24 기본 게시판을 씁니다. 게시판 → 게시판 관리에서 사용 여부를 정하고 "글쓰기"로 boards 폴더의 글을 올립니다. 공지 고정은 게시판 관리의 "공지글"로 지정합니다.
 6. 쇼핑 화면${shopOn.length?' ('+shopOn.map(id=>({shop:'상품 목록',search:'검색',best:'베스트',new:'신상품',cart:'장바구니',wish:'관심상품'})[id]).join(', ')+')':''}
    ${shopOn.length?'카페24 기본 화면을 씁니다. shop/shop-guide.txt의 설정 값을 카페24에 맞추고, 디자인 사양은 스킨 작업 때 기준으로 씁니다.':'쓰지 않습니다.'}
-7. 회원·주문 화면${memberOn.length?' ('+memberOn.length+'개)':''}
+7. 브랜드·이용 안내·약관${infoOn.length?' ('+infoOn.length+'개)':''}
+   ${infoOn.length?'info/info-guide.txt 순서대로 회사 소개·이용 안내 화면에 pages/brand.html·guide.html을 붙이고, 약관·처리방침 글과 사업자 정보를 관리자에 입력합니다.':'쓰지 않습니다.'}
+8. 회원·주문 화면${memberOn.length?' ('+memberOn.length+'개)':''}
    ${memberOn.length?'카페24 기본 화면을 씁니다. member/member-guide.txt의 설정 값(간편 로그인, 약관, 결제 수단, 교환·반품)을 관리자에서 맞추고, 디자인 사양은 스킨 작업 때 기준으로 씁니다.':'쓰지 않습니다.'}
-8. 확인
+9. 확인
    PC와 모바일에서 각 화면의 사진, 줄바꿈, 펼침형 질문, 버튼 링크를 확인합니다.
    이벤트 기간이 끝나면 목록 화면에서 내리거나 이 ZIP을 다시 만들어 목록 파일을 바꿉니다. 종료된 이벤트는 이 ZIP에 넣지 않았습니다.
 
