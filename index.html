@@ -60,6 +60,8 @@
     <div><h2 id="templates-title">홈 템플릿 선택</h2><p id="gallery-help"></p></div>
     <button type="button" class="button" id="close-templates" aria-label="템플릿 선택 닫기">닫기</button>
   </header>
+  <fieldset id="industry-pick" class="industry-pick" hidden><legend>업종</legend><div id="industry-options" class="industry-options"></div>
+    <p class="hint" id="industry-help"></p></fieldset>
   <div id="template-grid"></div>
   <section id="template-detail" hidden aria-labelledby="template-title">
     <div class="try-panel">
@@ -70,6 +72,7 @@
         <button type="button" data-try="1440" aria-pressed="false">PC</button>
       </div>
       <label class="check" id="style-option"><input id="use-defaults" type="checkbox">추천 색상·서체·간격·모서리도 적용</label>
+      <label class="check" id="sample-option"><input id="use-sample" type="checkbox" checked>업종 샘플 상품과 사진으로 시작</label>
       <p class="hint" id="template-source"></p>
       <button type="button" class="button primary" id="apply-template"></button>
     </div>
