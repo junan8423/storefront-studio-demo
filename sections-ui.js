@@ -68,7 +68,8 @@
       '<p class="hint">'+(event?'이벤트 본문에':'상품 상세에')+' 위에서부터 차례로 나옵니다. 유형 '+kit.types.length+'가지, 유형마다 모양을 고를 수 있습니다. 숫자 · 수상 · 시험 · 후기처럼 근거가 필요한 섹션은 출처와 기간을 함께 적어야 납품 확인을 통과합니다.</p>'+
       '<div class="sx-toolbar"><button type="button" class="button primary" id="sx-add"'+(list.length>=kit.LIMIT?' disabled':'')+' aria-haspopup="dialog">＋ 섹션 추가</button>'+
       (event?'':'<button type="button" class="button" id="sx-recipe" aria-haspopup="dialog">'+esc(kind.label)+' 추천 구성</button>'+
-      '<button type="button" class="button" id="ai-open">AI 문구 초안</button>')+'</div>'+
+      '<button type="button" class="button" id="ai-open" aria-haspopup="dialog">AI 상세 초안</button>'+
+      '<button type="button" class="button" id="li-open" aria-haspopup="dialog"'+(list.some(kit.hasContent)?'':' disabled title="섹션을 채운 뒤 만들 수 있습니다"')+'>긴 이미지 (860px)</button>')+'</div>'+
       (list.length?'<ol class="sx-list">'+list.map((s,i)=>sectionEditor(s,i,list.length)).join('')+'</ol>':'<p class="sx-empty">'+(event?'아직 섹션이 없습니다. 혜택 요약, 사진, 비교표처럼 이벤트를 설명할 섹션을 추가하세요.':
         '아직 섹션이 없습니다. "'+esc(kind.label)+' 추천 구성"으로 업종에 맞는 빈 틀을 한 번에 깔거나, 섹션을 하나씩 추가하세요.')+'</p>')+
       (list.length>3?'<button type="button" class="button" data-sx-act="add-end"'+(list.length>=kit.LIMIT?' disabled':'')+'>＋ 맨 아래에 섹션 추가</button>':'')+'</details>';

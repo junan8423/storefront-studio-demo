@@ -1,6 +1,7 @@
 """Build the industry sample projects (samples/<industry>.js) from CC0 photos.
 
-Usage: python tools/industry_samples.py <photo cache folder>
+Usage: python tools/industry_samples.py <photo cache folder> [industry ...]
+With industry names, only those samples are rebuilt and their photos are added to CREDITS.md.
 
 Photos are CC0 images from StockSnap, found through the Openverse API. Each one is
 downloaded into the cache folder once (file name = the CDN file name), resized and
@@ -36,7 +37,16 @@ PHOTOS = {
     'DJFEUF4EV6': ('Matthew Henry', 'Bluetooth Black'), '6YKX7ISVPN': ('Matthew Henry', 'Blue Bluetooth'),
     'DTPML21WLD': ('Piotr Lohunko', 'Headphones Earbuds'), 'WM2HLLDW0K': ('Álvaro Bernal', 'Headphones Audio'),
     'FFPJ3S8U5Y': ('Jarosław Puszczyński', 'Keyboard Computer'), 'IKTONP88LJ': ('Markus Spiske', 'Plugs Sockets'),
+    'SVHF6MUWVZ': ('Krzysztof Puszczyński', 'Glass Water'), '04E3HNGAKH': ('Jorge Garcia', 'Tea Hot'),
+    'SVKP65LN31': ('Daria Nepriakhina', 'Oranges Fruits'), 'BWSN1KKYV0': ('Jay Mantri', 'Oranges Fruits'),
+    'UASWOBMBJ0': ('Marina Pershina', 'Tea Herbaltea'), 'F7TE35CV6D': ('Andrew Pons', 'Oatmeal Blueberries'),
+    'KQK5TLH6E1': ('Krzysztof Puszczyński', 'Walnuts Nuts'),
 }
+
+# Health functional food sample: function text is copied only where it was checked against the MFDS
+# vitamin wording (2026-12-15); review numbers, makers and raw-material amounts stay empty on purpose.
+HF_CAUTION = '특정 질환이 있거나 알레르기 체질인 경우 섭취 전 전문가와 상담하십시오. 이상사례 발생 시 섭취를 중단하고 전문가와 상담하십시오.'
+HF_STORE = '직사광선과 고온다습한 곳을 피해 서늘한 곳에 보관하십시오.'
 
 SIZE_TOP = 'S   어깨 44 · 가슴 52 · 총장 72\nM   어깨 46 · 가슴 55 · 총장 74\nL   어깨 48 · 가슴 58 · 총장 76\nXL  어깨 50 · 가슴 61 · 총장 78\n(단위 cm, 재는 방법에 따라 1–2 cm 차이가 날 수 있습니다.)'
 
@@ -155,6 +165,41 @@ SAMPLES = {
         model='PN-C45', dimension='5 × 5 × 3 cm, 90 g', released='2026-05'),
   ]),
 }
+SAMPLES['health'] = dict(
+  brand='나날온', template='subscribe', hero='SVHF6MUWVZ', storyImage='04E3HNGAKH',
+  headline='하루 한 정,\n가볍게 챙기는 기본', introduction='꼭 필요한 영양소를 하루 한 정에 담고, 정한 주기에 맞춰 보내 드립니다.',
+  story='성분을 늘리기보다 매일 빠뜨리지 않는 쪽을 먼저 생각했습니다.\n\n알약 크기를 줄이고, 한 달 단위로 나눠 담았습니다.',
+  cycles='4주, 8주, 12주', subscribeDiscount=10, subscribeNote='다음 배송 3일 전까지 마이페이지에서 주기 변경, 건너뛰기, 해지를 할 수 있습니다. (시연용 문구)',
+  products=[
+   dict(name='데일리 비타민C 500', category='비타민', volume='60정 (60일분)', price=15900, image='SVKP65LN31', foodType='hf',
+        description='비타민C 500 mg을 한 정에 담았습니다. 신맛이 적은 정제라 물과 함께 삼키기 쉽습니다.', application='아침 식사 뒤 물 한 잔과 함께 한 정 섭취하세요.',
+        function='결합조직 형성과 기능유지에 필요\n철의 흡수에 필요\n유해산소로부터 세포를 보호하는데 필요', intake='1일 1회, 1회 1정을 물과 함께 섭취하십시오.',
+        hfCaution=HF_CAUTION, nutrition='1일 섭취량(1정) 당 비타민C 500 mg (500%)', packUnit='48 g (800 mg × 60정)', shelfLife='제조일로부터 24개월',
+        storage=HF_STORE, safety='어린이의 손이 닿지 않는 곳에 보관하십시오.', gmo='해당 없음'),
+   dict(name='데일리 비타민D 25', category='비타민', volume='90정 (90일분)', price=13900, image='BWSN1KKYV0', foodType='hf',
+        description='비타민D 25 μg을 작은 연질캡슐 한 알에 담았습니다.', application='식사 뒤 물과 함께 한 알 섭취하세요.',
+        function='칼슘과 인이 흡수되고 이용되는데 필요\n뼈의 형성과 유지에 필요', intake='1일 1회, 1회 1캡슐을 물과 함께 섭취하십시오.',
+        hfCaution=HF_CAUTION, nutrition='1일 섭취량(1캡슐) 당 비타민D 25 μg (250%)', packUnit='27 g (300 mg × 90캡슐)', shelfLife='제조일로부터 24개월',
+        storage=HF_STORE, safety='어린이의 손이 닿지 않는 곳에 보관하십시오.', gmo='해당 없음'),
+   dict(name='비타민C · D 2종 세트', category='세트', volume='비타민C 60정 + 비타민D 90정', price=27900, listPrice=29800, image='SVHF6MUWVZ', foodType='hf',
+        description='데일리 비타민C 500과 데일리 비타민D 25를 한 상자에 담았습니다.', application='두 제품을 각각 하루 한 번 섭취하세요.',
+        function='비타민C: 결합조직 형성과 기능유지에 필요, 철의 흡수에 필요, 유해산소로부터 세포를 보호하는데 필요\n비타민D: 칼슘과 인이 흡수되고 이용되는데 필요, 뼈의 형성과 유지에 필요',
+        intake='비타민C 1일 1회 1정, 비타민D 1일 1회 1캡슐을 물과 함께 섭취하십시오.', hfCaution=HF_CAUTION,
+        nutrition='비타민C 1정 당 비타민C 500 mg (500%) / 비타민D 1캡슐 당 비타민D 25 μg (250%)', packUnit='비타민C 48 g (800 mg × 60정), 비타민D 27 g (300 mg × 90캡슐)',
+        shelfLife='제조일로부터 24개월', storage=HF_STORE, safety='어린이의 손이 닿지 않는 곳에 보관하십시오.', gmo='해당 없음'),
+   dict(name='허브 블렌드 티', category='차', volume='1.2 g × 20티백', price=9900, image='UASWOBMBJ0', foodType='food',
+        description='페퍼민트와 레몬그라스를 섞은 허브차입니다. 식사 뒤 따뜻하게 우려 드세요.', application='끓는 물 200 mL에 티백 하나를 넣고 3분 우립니다.',
+        origin='페퍼민트(이집트산), 레몬그라스(베트남산)', shelfLife='제조일로부터 18개월', storage='직사광선을 피해 서늘한 곳에 보관', allergen='해당 없음'),
+   dict(name='블루베리 오트밀 컵', category='간편식', volume='45 g × 6컵', price=12900, image='F7TE35CV6D', foodType='food',
+        description='뜨거운 물만 부으면 되는 오트밀 컵입니다. 블루베리와 아몬드 슬라이스를 넣었습니다.', application='뜨거운 물 150 mL를 붓고 3분 뒤 저어 드세요.',
+        origin='귀리(호주산), 블루베리(미국산), 아몬드(미국산)', shelfLife='제조일로부터 12개월', storage='직사광선을 피해 서늘한 곳에 보관',
+        allergen='아몬드 함유. 같은 시설에서 우유, 대두를 사용합니다.'),
+   dict(name='볶은 호두 한 줌', category='견과', volume='20 g × 14봉', price=15900, image='KQK5TLH6E1', foodType='food',
+        description='낮은 온도에서 볶은 호두를 하루 한 봉씩 나눠 담았습니다.', application='개봉 후 바로 드시고, 남은 봉은 밀봉해 보관하세요.',
+        origin='호두(미국산)', shelfLife='제조일로부터 9개월', storage='직사광선과 습기를 피해 서늘한 곳에 보관', allergen='호두 함유.'),
+  ])
+
+ONLY = sys.argv[2:]
 
 def photo(name):
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -169,6 +214,8 @@ def photo(name):
 
 used = {}
 for industry, data in SAMPLES.items():
+    if ONLY and industry not in ONLY:
+        continue
     project = {k: v for k, v in data.items() if k != 'products'}
     project.update(id='sample-' + industry, project=data['brand'] + ' 예시 프로젝트', industry=industry, client='시연용 샘플',
                    promotion='시연용 샘플 스토어 · 상품과 가격은 예시입니다')
@@ -188,8 +235,13 @@ lines = ['# 샘플 사진 출처', '', '업종별 샘플(samples/*.js)의 사진
          'Openverse API(api.openverse.org)에서 라이선스를 CC0로 걸러 찾았습니다. CC0는 출처 표시 없이 상업적으로 쓸 수 있지만, 확인할 수 있도록 남깁니다.',
          '사진 속 인물·상표가 드러나는 사진은 고르지 않았습니다. 샘플의 브랜드명, 상품명, 가격, 문구는 시연용으로 지어낸 것입니다.', '',
          '| 업종 | 파일 | 사진가 | StockSnap 제목 |', '| --- | --- | --- | --- |']
+credits = ROOT / 'samples' / 'CREDITS.md'
+if ONLY and credits.exists():
+    lines = credits.read_text(encoding='utf-8').rstrip('\n').split('\n')
 for name, industry in used.items():
     author, title_ = PHOTOS[name]
-    lines.append(f'| {industry} | {CDN}{name}.jpg | {author} | {title_} |')
+    row = f'| {industry} | {CDN}{name}.jpg | {author} | {title_} |'
+    if row not in lines:
+        lines.append(row)
 (ROOT / 'samples' / 'CREDITS.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 print('credits', len(used))

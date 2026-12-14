@@ -296,6 +296,15 @@ body:has(#templates[open]){overflow:hidden}
 .ai-entry{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 12px}
 .ai-entry small{color:var(--muted);font-size:.8125rem}
 #ai-draft{width:min(980px,96vw);max-width:none;max-height:min(900px,94dvh);padding:0;border:0;background:var(--paper);color:var(--ink);border-radius:14px}
+#long-image{width:min(980px,96vw);max-width:none;max-height:min(900px,94dvh);padding:0;border:0;background:var(--paper);color:var(--ink);border-radius:14px}
+#long-image::backdrop{background:#11183199}
+#long-image[open]{display:flex;flex-direction:column}
+.li-body{display:grid;grid-template-columns:minmax(0,1fr) 452px;gap:24px;padding:16px 24px 24px;overflow:auto;min-height:0}
+.li-form{display:grid;gap:10px;align-content:start}
+.li-list{margin:0;padding:0;list-style:none;display:grid;gap:12px;align-content:start;max-height:70dvh;overflow:auto}
+.li-list li{display:grid;gap:4px}
+.li-list img{display:block;width:430px;max-width:100%;height:auto;border:1px solid var(--line)}
+.li-list span{font-size:.8125rem;color:var(--muted)}
 #ai-draft::backdrop{background:#11183199}
 #ai-draft[open]{display:flex;flex-direction:column}
 .ai-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:16px 24px 24px;overflow:auto}
@@ -303,6 +312,12 @@ body:has(#templates[open]){overflow:hidden}
 .ai-form textarea{width:100%;font:inherit;font-weight:400;line-height:1.6}
 .ai-form h3{font-size:.9375rem;margin:6px 0 0}
 #ai-request{font-size:.8125rem;padding:8px;border:1px solid var(--line);border-radius:8px}
+.ai-mode{margin:0;padding:8px 12px 10px;border:1px solid var(--line);border-radius:10px;display:grid;gap:2px}
+.ai-mode legend{padding:0 6px;font-weight:700;font-size:.875rem}
+.ai-sections{margin:0 0 12px;padding-left:22px;display:grid;gap:10px}
+.ai-sections .ai-type{display:block;color:var(--muted);font-size:.8125rem}
+.ai-sections ul{margin:4px 0 0;padding-left:18px;font-size:.875rem}
+.ai-sections p{margin:2px 0 0;line-height:1.6}
 .ai-remember{align-self:end;min-height:44px}
 .ai-result h3{font-size:.9375rem;margin:0 0 8px}
 .ai-blocks{margin:0 0 12px;padding-left:20px;display:grid;gap:10px}
@@ -310,7 +325,9 @@ body:has(#templates[open]){overflow:hidden}
 .ai-notes{margin:0 0 12px;padding-left:18px}
 .ai-warn{margin:0 0 10px;padding:8px 12px;border-left:4px solid #b26a00;background:#fff6e6;font-size:.875rem}
 @media (max-width:760px){
-  #ai-draft{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}
+  #ai-draft,#long-image{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}
+  .li-body{grid-template-columns:1fr;padding:12px 16px 24px}
+  .li-list{max-height:none}
   .ai-body{grid-template-columns:1fr;padding:12px 16px 24px}
 }
 #ai-read{justify-self:start}
@@ -451,3 +468,9 @@ body:has(#templates[open]){overflow:hidden}
 .pg-group .field-row{align-items:start}
 .pg-sub{font-size:.9375rem;margin:24px 0 4px}
 .pg-arrivals{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px}
+
+/* Health functional food: product type and label check in the product tab */
+.hf-type{margin:16px 0;padding:12px 16px;border:1px solid var(--line);border-radius:10px}
+.hf-type legend{padding:0 6px;font-weight:700}
+.hf-left{margin:8px 0 0;padding:8px 12px;border-radius:8px;background:#fff4e5;color:#7a4500;font-size:.875rem}
+.hf-left.is-ok{background:#e8f5ec;color:#1d5b33}

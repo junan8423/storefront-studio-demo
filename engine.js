@@ -98,7 +98,14 @@
   const infoLabels={expiry:'사용기한 또는 개봉 후 사용기간',madeIn:'제조국',maker:'제조자 · 수입자',caution:'사용 시 주의사항',
     origin:'원재료와 원산지',shelfLife:'소비기한',storage:'보관 방법',allergen:'알레르기 유발 성분',
     material:'소재 · 혼용률',care:'세탁 · 관리 방법',sizeGuide:'사이즈표',dimension:'크기 · 무게',
-    model:'모델명',cert:'KC 인증 번호',power:'정격전압 · 소비전력',released:'출시 연월',warranty:'품질보증 기준 · A/S 연락처'};
+    model:'모델명',cert:'KC 인증 번호',power:'정격전압 · 소비전력',released:'출시 연월',warranty:'품질보증 기준 · A/S 연락처',
+    // Health functional food: the e-commerce product notice items (상품정보제공고시 건강기능식품) plus the ad review number.
+    function:'기능정보 (식약처 인정 기능성 내용)',intake:'섭취량 · 섭취 방법',hfCaution:'섭취 시 주의사항 · 부작용 발생 가능성',nutrition:'영양정보',
+    materials:'원료명 및 함량',packUnit:'포장 단위별 내용물의 용량(중량) · 수량',makerAddr:'제조업소의 명칭과 소재지',safety:'소비자 안전을 위한 주의사항',
+    gmo:'유전자변형건강기능식품 표시',csPhone:'소비자 상담 관련 전화번호',reviewNo:'표시 · 광고 심의번호'};
+  // Fixed wording the law asks for on every health functional food (질병의 예방·치료를 위한 의약품이 아니라는 표현).
+  const hfNotDrug='본 제품은 질병의 예방 및 치료를 위한 의약품이 아닙니다.';
+  const hfImported='수입식품안전관리 특별법에 따른 수입신고를 필함';
   const infoKeys=Object.keys(infoLabels);
   const industries={
     beauty:{detail:['story-a','story-b','basic-a'],label:'뷰티',volume:'용량',templates:['launch','landing','subscribe','gift'],options:[],
@@ -116,10 +123,33 @@
     tech:{detail:['basic-b','story-b','basic-a'],label:'전자 · 가전',volume:'규격',templates:['spec','landing','mall','sale'],options:['색상'],
       sections:{description:'상품 소개',ingredients:'주요 사양과 특징',concerns:'이런 분께 권해요',texture:'사용 환경',application:'연결과 사용 방법',routine:'구성품',faq:'자주 묻는 질문'},
       info:['model','cert','power','dimension','released','madeIn','warranty']},
+    health:{detail:['basic-b','story-a','use-a'],label:'건강기능식품',volume:'내용량 · 섭취 기간',templates:['subscribe','landing','launch','spec'],options:[],
+      sections:{description:'제품 소개',ingredients:'원료와 함량',concerns:'이런 분께 권해요',texture:'제형과 섭취감',application:'섭취 방법',routine:'함께 챙기면 좋은 것',faq:'자주 묻는 질문'},
+      info:['function','intake','hfCaution','nutrition','materials','packUnit','shelfLife','storage','makerAddr','safety','gmo','csPhone','reviewNo'],
+      // Products marked 일반식품 in a health store follow the food notice and food wording rules.
+      foodInfo:['origin','shelfLife','storage','allergen','maker']},
     other:{detail:['basic-a','basic-b','story-a'],label:'기타',volume:'용량 또는 규격',templates:['launch','mall','local'],options:[],
       sections:{description:'상품 소개',ingredients:'주요 특징',concerns:'이런 분께 권해요',texture:'사용감',application:'사용 방법',routine:'함께 쓰면 좋은 것',faq:'자주 묻는 질문'},
       info:['madeIn','maker','caution']}
   };
+  // Which notice keys a product uses: health stores mix 건강기능식품 and 일반식품.
+  const isHf=(industry,product)=>industry==='health'&&(!product||product.foodType!=='food');
+  function infoFor(industry,product){
+    const kind=industries[industry]||industries.other;
+    return industry==='health'&&product&&product.foodType==='food'?kind.foodInfo:kind.info;
+  }
+  // Required health labels still empty, per product. The review number is reported on its own because
+  // the label items alone need no review, but any other ad copy on the page does.
+  function healthCheck(project){
+    if(project.industry!=='health')return [];
+    const phone=(project.pages&&project.pages.cs&&project.pages.cs.phone)||project.phone;
+    return (project.products||[]).filter(p=>p.name).map(p=>{
+      const hf=p.foodType!=='food';
+      const keys=infoFor('health',p).filter(k=>k!=='reviewNo'&&!(k==='csPhone'&&phone));
+      return {id:p.id,name:p.name,hf,missing:keys.filter(k=>!p[k]).map(k=>infoLabels[k]),review:hf&&!p.reviewNo,
+        ads:(p.sections||[]).length+Object.keys(industries.health.sections).filter(k=>p[k]).length};
+    });
+  }
   // Detail page layouts: four concepts, each with an A and a B way of reading the same product.
   // guide lists the block titles a new block suggests, in order.
   const detailTemplates=[
@@ -252,7 +282,8 @@
         const price=integer(product.price,100000000),listPrice=integer(product.listPrice,100000000);
         return {id:productId,name:clean(product.name,100),category:clean(product.category,60),
           volume:clean(product.volume,60),price,listPrice:listPrice>price?listPrice:0,image:photo(product.image),
-          soldOut:product.soldOut===true,benefit:clean(product.benefit,100),opt1,opt1Values,opt2,opt2Values,sections,...details,...info};
+          soldOut:product.soldOut===true,benefit:clean(product.benefit,100),opt1,opt1Values,opt2,opt2Values,sections,
+          foodType:product.foodType==='food'?'food':'hf',imported:product.imported===true,...details,...info};
       })
     };
     out.pages=pageKit?pageKit.normalize(source.pages,{clean,photo,day,id,productIds:out.products.map(p=>p.id),sections:list=>kit?kit.normalizeList(list):[]}):{};
@@ -390,8 +421,8 @@
     function lead(){return find(config.leadProduct)||available[0]||items[0];}
     function buyBox(p,where){
       const sold=p.soldOut;
-      return '<div class="buybox" data-where="'+where+'">'+(p.category?'<small>'+esc(p.category)+'</small>':'')+
-        (where==='detail'?'<h1 class="buy-name" id="pdp-title">'+esc(p.name)+'</h1>':'<h2 class="buy-name">'+esc(p.name)+'</h2>')+(p.volume?'<p class="muted">'+esc(p.volume)+'</p>':'')+price(p,'lg')+
+      return '<div class="buybox" data-where="'+where+'">'+(kind.health?'<p class="hf-tag'+(p.foodType==='food'?' is-food':'')+'">'+(p.foodType==='food'?'일반식품':'건강기능식품')+'</p>':'')+(p.category?'<small>'+esc(p.category)+'</small>':'')+
+        (where==='detail'?'<h1 class="buy-name" id="pdp-title">'+esc(p.name)+'</h1>':'<h2 class="buy-name">'+esc(p.name)+'</h2>')+(p.volume?'<p class="muted">'+esc(p.volume)+'</p>':'')+(where==='detail'?hfLine(p):'')+price(p,'lg')+
         (p.benefit?'<p class="benefit">'+esc(p.benefit)+'</p>':'')+
         (T==='sale'&&config.coupon?'<p class="coupon-note">'+esc(config.coupon)+(couponTaken?' · 받은 쿠폰':'')+'</p>':'')+
         (sold?'':optionFields(p,where))+
@@ -449,9 +480,31 @@
     function shipping(){
       return '<section class="info" id="d-ship" aria-labelledby="ship-title"><h2 id="ship-title">배송 · 교환 · 반품</h2>'+(config.shipping?paragraphs(config.shipping):need('배송비, 출고일, 교환·반품 조건'))+'</section>';
     }
+    // Health functional food: the recognised function in one line under the name, and the review number.
+    const hf=p=>kind.health&&p.foodType!=='food';
+    function hfLine(p){
+      if(!hf(p))return '';
+      const first=String(p.function||'').split(/\n|,|·/)[0].trim();
+      return first?'<p class="hf-func"><span>식약처 인정 기능성</span> '+esc(first)+(String(p.function).trim()!==first?' 외':'')+'</p>':need('기능정보 (식약처 인정 기능성 내용)');
+    }
+    const hfReview=p=>hf(p)?(p.reviewNo?'<p class="hf-review">건강기능식품 표시 · 광고 심의필 · 심의번호 '+esc(p.reviewNo)+'</p>':need('표시 · 광고 심의번호 (상세 문구는 광고 심의 대상입니다)')):'';
+    function hfNotice(p){
+      const v=k=>p[k]?esc(p[k]).replace(/\n/g,'<br>'):'';
+      const rows=[['제품명',esc(p.name)],['제조업소의 명칭과 소재지',v('makerAddr')],
+        ['소비기한 및 보관 방법',[v('shelfLife'),v('storage')].filter(Boolean).join('<br>')],['포장 단위별 내용물의 용량(중량) · 수량',v('packUnit')||esc(p.volume||'')],
+        ['원료명 및 함량',v('materials')],['영양정보',v('nutrition')],['기능정보',v('function')],
+        ['섭취량 · 섭취 방법 · 섭취 시 주의사항 및 부작용 발생 가능성',[v('intake'),v('hfCaution')].filter(Boolean).join('<br>')],
+        ['질병의 예방 및 치료를 위한 의약품이 아니라는 표현',esc(kind.notDrug)],['소비자 안전을 위한 주의사항',v('safety')],
+        ['유전자변형건강기능식품 표시',v('gmo')]].concat(p.imported?[['수입 건강기능식품 표시',esc(kind.imported)]]:[]).concat([['소비자 상담 관련 전화번호',v('csPhone')||esc(kind.csPhone)]]);
+      const shown=rows.filter(([,x])=>x||inPreview);
+      return '<section class="info notice hf-notice" id="d-notice" aria-labelledby="notice-title"><h2 id="notice-title">상품 정보 고시</h2>'+hfReview(p)+'<dl>'+
+        shown.map(([label,x])=>'<div><dt>'+esc(label)+'</dt><dd>'+(x||need(label))+'</dd></div>').join('')+'</dl></section>';
+    }
     function notice(p){
-      const rows=kind.info.filter(([k])=>k!=='sizeGuide'&&(p[k]||inPreview));
-      const guide=kind.info.some(([k])=>k==='sizeGuide')&&(p.sizeGuide||inPreview)?
+      if(hf(p))return hfNotice(p);
+      const list=kind.health&&p.foodType==='food'?kind.foodInfo:kind.info;
+      const rows=list.filter(([k])=>k!=='sizeGuide'&&(p[k]||inPreview));
+      const guide=list.some(([k])=>k==='sizeGuide')&&(p.sizeGuide||inPreview)?
         '<section class="info" aria-labelledby="size-title"><h2 id="size-title">사이즈표</h2>'+(p.sizeGuide?'<p class="size-guide">'+esc(p.sizeGuide)+'</p>':need('치수별 실측 사이즈'))+'</section>':'';
       return guide+(rows.length?'<section class="info notice" id="d-notice" aria-labelledby="notice-title"><h2 id="notice-title">상품 정보 고시</h2><dl>'+
         rows.map(([k,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+(p[k]?esc(p[k]):need(label))+'</dd></div>').join('')+'</dl></section>':'');
@@ -641,7 +694,7 @@
     const legacyOf=p=>(p.sections||[]).filter(s=>s.type==='free'&&s.v==='auto'&&(s.title||s.text||s.image));
     const hasFlow=p=>(p.sections||[]).some(s=>kit&&(kit.hasContent(s)||inPreview));
     function flow(p,legacy){
-      let out='',run=[];
+      let out=hfReview(p).replace('class="need"','class="need hf-top"'),run=[];
       const flush=()=>{if(run.length){out+=legacy(run);run=[];}};
       (p.sections||[]).forEach((s,i)=>{
         if(s.type==='free'&&s.v==='auto'){if(s.title||s.text||s.image)run.push(s);return;}
@@ -1096,6 +1149,14 @@ main>section,.land-main>section,.pdp-body>section{margin-top:clamp(48px,7vw,96px
 .pdp-media{aspect-ratio:1;border-radius:var(--rLg);overflow:hidden;background:var(--wash)}
 .buybox{display:grid;gap:8px;align-content:start}
 .buybox small{color:var(--muted)}
+.hf-tag{display:inline-block;width:fit-content;align-self:flex-start;margin:0 8px 4px 0;padding:2px 10px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font-size:.8125rem;font-weight:700;line-height:1.6}
+.hf-tag.is-food{border-color:var(--line);color:var(--muted);font-weight:600}
+.hf-func{margin:8px 0;padding:10px 12px;border-radius:var(--rSm);background:var(--wash);font-size:.9375rem;line-height:1.55}
+.hf-func span{display:block;color:var(--accent);font-size:.8125rem;font-weight:700}
+.hf-review{margin:0 0 12px;color:var(--muted);font-size:.875rem}
+.pdp-body>.hf-review,#d-info>.hf-review{padding:12px 0;border-bottom:1px solid var(--line)}
+.hf-notice dd{min-width:0;overflow-wrap:anywhere}
+@media (max-width:599px){.notice.hf-notice dl div{grid-template-columns:1fr;gap:4px}}
 .buy-name{font-size:calc(clamp(1.5rem,3vw,2.25rem)*var(--titleScale))}
 .buybox .btn{width:100%}
 .buy-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -1527,7 +1588,9 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
       /^#pg\/[a-z]{2,12}(\/[a-z0-9-]{1,60})?$/i.test(options.route)?options.route:'';
     data.previewAuth=options.auth===true;
     const kind=industries[data.industry];
-    data.industryInfo={volume:kind.volume,sections:kind.sections,info:kind.info.map(key=>[key,infoLabels[key]])};
+    data.industryInfo={volume:kind.volume,sections:kind.sections,info:kind.info.map(key=>[key,infoLabels[key]]),
+      health:data.industry==='health',foodInfo:(kind.foodInfo||[]).map(key=>[key,infoLabels[key]]),notDrug:hfNotDrug,imported:hfImported,
+      csPhone:(data.pages&&data.pages.cs&&data.pages.cs.phone)||data.phone||''};
     const t=tokens(data);
     const vars=Object.entries(t).map(([key,value])=>'--'+key+':'+value+';').join('');
     const json=JSON.stringify(data).replace(/</g,'\\u003c');
@@ -1539,7 +1602,7 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
       '<dialog id="shop-dialog" aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button type="button" class="close" data-action="close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="dialog-body"></div></dialog>'+
       '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+(memberKitSource?'var StudioMemberKit='+memberKitSource.toString()+';':'')+(infoKitSource?'var StudioInfoKit='+infoKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
   }
-  const api={normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,member:memberKit,info:infoKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
+  const api={infoFor,healthCheck,isHf,hfNotDrug,hfImported,normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,member:memberKit,info:infoKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.StorefrontStudio=api;
 })(globalThis);

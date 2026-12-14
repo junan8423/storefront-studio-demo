@@ -18,7 +18,7 @@ function loadSample(industry){
   if(window.StudioSamples?.[industry])return Promise.resolve(window.StudioSamples[industry]);
   sampleRequests[industry]??=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='samples/'+industry+'.js?v=20261215a';
+    script.src='samples/'+industry+'.js?v=20261215b';
     script.onload=()=>window.StudioSamples?.[industry]?resolve(window.StudioSamples[industry]):reject(new Error('sample missing'));
     script.onerror=()=>{delete sampleRequests[industry];script.remove();reject(new Error('sample failed'));};
     document.head.append(script);
@@ -204,6 +204,25 @@ function renderBrand(project){
     field('promotion','이벤트 팝업 문구',project.promotion,{area:true,max:400,placeholder:'비워두면 팝업이 열리지 않습니다.'})+'</details>'+
     renderTemplateFields(project);
 }
+// Health functional food: product type, the label check, and hints for the notice fields.
+const healthHints={
+  function:()=>({help:'식약처가 인정한 기능성 문구를 그대로 적습니다. 문구 하나마다 줄을 바꿉니다. 첫 줄이 구매 영역에 나갑니다.'}),
+  nutrition:()=>({placeholder:'예) 1일 섭취량(1정) 당 비타민C 100 mg (100%)',help:'포장 표시와 같게, %는 1일 영양성분 기준치 대비입니다.'}),
+  gmo:()=>({placeholder:'해당 없음'}),
+  csPhone:project=>({help:(project.pages&&project.pages.cs&&project.pages.cs.phone)||project.phone?'비워 두면 고객센터 번호('+((project.pages.cs&&project.pages.cs.phone)||project.phone)+')를 씁니다.':'비워 두면 고객센터 번호를 씁니다. 고객센터 번호도 아직 없습니다.'}),
+  reviewNo:()=>({help:'법정 표시 사항만 그대로 쓰는 경우를 빼면 상세 문구·사진은 광고 자율심의를 미리 받아야 합니다. 받은 심의번호를 적습니다.'})
+};
+function healthFields(project,product){
+  if(project.industry!=='health')return '';
+  const row=api.healthCheck(api.normalize(project)).find(x=>x.id===product.id);
+  const left=row?row.missing.length+(row.review?1:0):0;
+  return '<fieldset class="hf-type"><legend>식품 유형</legend>'+
+    [['hf','건강기능식품'],['food','일반식품 (기능성 표시 없음)']].map(([v,t])=>'<label class="check"><input type="radio" name="hf-type" data-field="foodType" value="'+v+'"'+((product.foodType||'hf')===v?' checked':'')+'>'+t+'</label>').join('')+
+    '<p class="hint">'+(product.foodType==='food'?'일반식품은 기능성을 말할 수 없습니다. 광고 표현 검사도 식품 기준으로 합니다.':'구매 영역에 "건강기능식품" 표시와 기능성 첫 줄, 상품 정보 고시 13항목, 의약품이 아니라는 문구가 나갑니다.')+'</p>'+
+    (product.foodType==='food'?'':'<label class="check"><input type="checkbox" data-field="imported"'+(product.imported?' checked':'')+'>수입 건강기능식품 (수입신고 필함 문구 표시)</label>')+
+    (row?'<p class="hf-left'+(left?'':' is-ok')+'" role="status">'+(left?'법정 표시 빈 칸 '+row.missing.length+'개'+(row.review?' · 광고 심의번호 없음':'')+(row.missing.length?': '+esc(row.missing.slice(0,4).join(', '))+(row.missing.length>4?' 외':''):''):'법정 표시 항목을 모두 채웠습니다.')+'</p>':'')+
+    '</fieldset>';
+}
 function renderCatalog(project){
   const product=project.products.find(item=>item.id===productId);
   const kind=kindOf(project);
@@ -223,9 +242,11 @@ function renderCatalog(project){
     '<p class="hint">값은 쉼표로 나눕니다. 옵션이 있으면 고객이 고르기 전에는 장바구니에 담거나 구매할 수 없습니다.</p>'+
     [1,2].map(n=>'<div class="field-row">'+field('opt'+n,'옵션 '+n+' 이름',product['opt'+n],{max:20,placeholder:kind.options[n-1]?'예) '+kind.options[n-1]:'예) 색상'})+
       field('opt'+n+'Values','옵션 '+n+' 값',product['opt'+n+'Values'],{max:300,placeholder:(kind.options[n-1]||'색상')==='사이즈'?'S, M, L':'블랙, 화이트'})+'</div>').join('')+'</details>'+
-    '<details open><summary>상품 정보 고시 · '+esc(kind.label)+'</summary>'+
+    healthFields(project,product)+
+    '<details open><summary>상품 정보 고시 · '+esc(project.industry==='health'?(product.foodType==='food'?'일반식품':'건강기능식품'):kind.label)+'</summary>'+
     '<p class="hint">상세 화면 아래 표로 나갑니다. 비워 둔 항목은 미리보기에만 [콘텐츠 필요]로 보이고 납품 HTML에서는 빠집니다. 인증 번호 등은 실제 서류와 대조해 입력하세요.</p>'+
-    kind.info.map(key=>field(key,api.infoLabels[key],product[key],{area:key==='sizeGuide'||key==='warranty'||key==='allergen',max:600})).join('')+'</details>'+
+    api.infoFor(project.industry,product).map(key=>field(key,api.infoLabels[key],product[key],{area:['sizeGuide','warranty','allergen','function','intake','hfCaution','nutrition','materials','safety'].includes(key),max:600,
+      ...(healthHints[key]&&product.foodType!=='food'?healthHints[key](project):{})})).join('')+'</details>'+
     (window.StudioSectionsUI?StudioSectionsUI.render(project,product):'')+
     '<details open><summary>상품 상세 콘텐츠</summary>'+Object.entries(kind.sections).map(([name,label])=>field(name,label,product[name],{area:true,max:1600})).join('')+'</details>'+
     '<button type="button" class="button danger" id="remove-product">이 상품 삭제</button>';
@@ -270,6 +291,12 @@ function editorRecord(project){
 }
 function refreshRecord(project){
   stopAudit();
+  const left=editor.querySelector('.hf-left');
+  if(left&&tab==='catalog'){
+    const row=api.healthCheck(api.normalize(project)).find(x=>x.id===productId);
+    if(row){const count=row.missing.length+(row.review?1:0);left.classList.toggle('is-ok',!count);
+      left.textContent=count?'법정 표시 빈 칸 '+row.missing.length+'개'+(row.review?' · 광고 심의번호 없음':'')+(row.missing.length?': '+row.missing.slice(0,4).join(', ')+(row.missing.length>4?' 외':''):''):'법정 표시 항목을 모두 채웠습니다.';}
+  }
   project.brief.checks.fill(false);
   save(project);renderSidebar();renderHeader();
   clearTimeout(previewTimer);
@@ -376,6 +403,11 @@ editor.addEventListener('input',event=>{
     save(project);return;
   }
   editorRecord(project)[field]=value;
+  if(field==='foodType'||field==='imported'){
+    editorRecord(project)[field]=field==='foodType'?event.target.value:value;
+    refreshRecord(project);renderEditor();
+    const back=editor.querySelector(field==='foodType'?'[data-field="foodType"][value="'+event.target.value+'"]':'[data-field="imported"]');if(back)back.focus();return;
+  }
   if(field==='industry'){
     log(project,'업종을 '+kindOf(project).label+'(으)로 변경');
     refreshRecord(project);renderEditor();byId('field-industry').focus();return;
