@@ -122,6 +122,18 @@
     {id:'use-b',concept:'활용형',name:'활용 B · 상황',description:'아침에, 선물로, 여행에서처럼 쓰는 상황별 카드로 보여줍니다.',guide:['아침에','선물로','여행에서','함께 쓰면']}
   ];
   const detailIds=detailTemplates.map(t=>t.id);
+  // Ad creative and landing A/B settings (ads tab). Work data only: never part of the store HTML.
+  function normalizeAds(source){
+    const s=source&&typeof source==='object'?source:{};
+    const text=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'';
+    const link=v=>{const t=text(v,500);try{const u=new URL(t);return u.protocol==='https:'||u.protocol==='http:'?u.href:'';}catch{return '';}};
+    return {product:text(s.product,40),layout:['photo','split','type'].includes(s.layout)?s.layout:'photo',
+      headline:text(s.headline,60),sub:text(s.sub,90),cta:text(s.cta,16),
+      showCta:s.showCta===true,showPrice:s.showPrice!==false,showBrand:s.showBrand!==false,
+      bTemplate:detailIds.includes(s.bTemplate)?s.bTemplate:'',bLead:text(s.bLead,120),
+      storeUrl:link(s.storeUrl),urlA:link(s.urlA),urlB:link(s.urlB),campaign:text(s.campaign,60),
+      pixel:/^\d{10,20}$/.test(String(s.pixel||''))?String(s.pixel):''};
+  }
   // Saved projects using the earlier ten templates open with the closest new one.
   const legacyTemplates={classic:'launch',panorama:'launch',spotlight:'landing',browse:'mall',journal:'editorial',
     list:'spec',mosaic:'lookbook',collection:'gift',guide:'landing',compare:'spec'};
@@ -214,6 +226,7 @@
       address:clean(source.address,160),hours:clean(source.hours,400),phone:/^[0-9+\-() ]{0,20}$/.test(clean(source.phone,20))?clean(source.phone,20):'',
       mapUrl:/^https:\/\/[^\s"'<>]+$/i.test(map)?map:'',
       history,
+      ads:normalizeAds(source.ads),
       feedback:Array.isArray(source.feedback)?source.feedback.slice(-300).map(x=>x&&typeof x==='object'?{id:clean(x.id,40),at:clean(x.at,40),author:clean(x.author,40),
         where:clean(x.where,200),width:integer(x.width,10000),text:clean(x.text,1000),done:x.done===true}:null).filter(x=>x&&x.id&&x.text):[],
       updated:clean(source.updated,40), products:products.map((entry,index)=>{
@@ -1328,7 +1341,7 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
 `;
   function build(input,options={}) {
     const normalized=normalize(input);
-    const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,feedback,...data}=normalized;
+    const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,feedback,ads,...data}=normalized;
     data.brand=data.brand||'내 스토어';
     data.products=data.products.filter(product=>product.name);
     data.startRoute=typeof options.route==='string'&&/^#p\/[a-z0-9-]{1,60}$/i.test(options.route)&&data.products.some(x=>'#p/'+x.id===options.route)?options.route:'';

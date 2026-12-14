@@ -18,7 +18,7 @@ function loadSample(industry){
   if(window.StudioSamples?.[industry])return Promise.resolve(window.StudioSamples[industry]);
   sampleRequests[industry]??=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='samples/'+industry+'.js?v=20261214e';
+    script.src='samples/'+industry+'.js?v=20261214f';
     script.onload=()=>window.StudioSamples?.[industry]?resolve(window.StudioSamples[industry]):reject(new Error('sample missing'));
     script.onerror=()=>{delete sampleRequests[industry];script.remove();reject(new Error('sample failed'));};
     document.head.append(script);
@@ -259,7 +259,9 @@ function renderEditor(){
   const project=active();
   document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
   byId('tip').textContent=tips[tab];
-  editor.innerHTML=({brief:renderBrief,brand:renderBrand,catalog:renderCatalog,design:renderDesign,audit:renderAudit,handoff:renderHandoff})[tab](project);
+  editor.innerHTML=({brief:renderBrief,brand:renderBrand,catalog:renderCatalog,design:renderDesign,audit:renderAudit,handoff:renderHandoff,
+    ads:p=>window.StudioAds?StudioAds.render(p):''})[tab](project);
+  if(tab==='ads')window.StudioAds?.mounted(project);
 }
 function renderAll(){
   renderSidebar();renderHeader();renderEditor();renderPreview();

@@ -347,3 +347,13 @@ body:has(#templates[open]){overflow:hidden}
 @media (max-width:760px){#csv-import{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.csv-body-wrap{padding:12px 16px 24px}}
 #review-box{display:contents}
 #review-status:empty{display:none}
+/* Ads tab */
+.ad-checks{display:flex;flex-wrap:wrap;gap:4px 20px}
+.ad-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.ad-previews figure{margin:0;display:grid;gap:6px}
+.ad-previews canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.ad-previews figcaption{font-size:.8125rem;color:var(--muted)}
+.ad-a{margin:0;font-size:.9375rem}.ad-a strong{margin-right:8px}
+.ad-links td code{font:inherit;font-size:.8125rem;overflow-wrap:anywhere;word-break:break-all}
+.ad-links td:last-child{white-space:normal}
+@media (max-width:760px){.ad-previews{grid-template-columns:1fr 1fr}.ad-previews figure:last-child{grid-column:1/-1;max-width:60%;justify-self:center}}

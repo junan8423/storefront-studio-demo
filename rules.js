@@ -72,10 +72,16 @@
   }
   // Returns one finding per rule per place, with the matched words and a short excerpt around the first.
   function check(project,industries){
-    const industry=project.industry||'other';
+    return scan(places(project,industries),project.industry||'other');
+  }
+  // Same check for loose text such as ad copy: items are [owner,label,text,target].
+  function checkText(items,industry){
+    return scan(items.filter(([,,text])=>typeof text==='string'&&text.trim()),industry||'other');
+  }
+  function scan(list,industry){
     const active=compiled.filter(rule=>rule.industries.includes('all')||rule.industries.includes(industry));
     const out=[];
-    for(const [owner,label,text,target] of places(project,industries)){
+    for(const [owner,label,text,target] of list){
       for(const rule of active){
         rule.pattern.lastIndex=0;
         const hits=[...text.matchAll(rule.pattern)];
@@ -87,7 +93,7 @@
     }
     return out.sort((a,b)=>(a.level==='high'?0:1)-(b.level==='high'?0:1));
   }
-  const api={rules,check,levels,checkedOn:'2026-12-14',
+  const api={rules,check,checkText,levels,checkedOn:'2026-12-14',
     note:'자동 표현 검사는 위반 가능성이 큰 단어를 찾아 사람이 검토하게 돕는 도구이며 법률 자문이 아닙니다. 최종 판단은 법령 원문과 식품의약품안전처·공정거래위원회 기준, 필요하면 전문가 검토로 확인하세요.'};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.StudioRules=api;
