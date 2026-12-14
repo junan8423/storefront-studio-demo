@@ -11,7 +11,9 @@
   let width=390;
   let source;
   let listScroll=0;
-  const settings=()=>({template:choice.id,...(creating||recommend.checked?{...choice.defaults,colors:{},bodyFont:'pretendard',bodyScale:'normal',titleScale:'normal'}:{})});
+  const settings=()=>({template:choice.id,...(creating||recommend.checked?{...choice.defaults,colors:{},bodyScale:'normal',titleScale:'normal'}:{})});
+  const fieldNames={leadProduct:'첫 화면 상품',eventStart:'행사 시작일',eventEnd:'행사 종료일',coupon:'쿠폰 문구',cycles:'배송 주기',subscribeDiscount:'정기배송 할인율',
+    subscribeNote:'정기배송 조건',giftNote:'선물 포장 안내',address:'매장 주소',hours:'영업시간',phone:'전화번호',mapUrl:'지도 링크'};
 
   function fit(){
     if(!picker.open||detail.hidden)return;
@@ -42,7 +44,7 @@
       const current=t.id===source?.template;
       return '<button type="button" data-template="'+t.id+'"'+(current?' aria-current="true"':'')+'>'+
         '<img src="templates/'+t.id+'.jpg" width="560" height="405" alt="">'+
-        '<strong>'+t.name+(current?' <span>사용 중</span>':'')+'</strong><small>'+t.description+'</small></button>';
+        '<strong>'+t.name+(current?' <span>사용 중</span>':'')+'</strong><em>'+t.use+'</em><small>'+t.description+'</small></button>';
     }).join('');
     recommend.checked=creating;
     byId('style-option').hidden=creating;
@@ -74,7 +76,8 @@
     detail.hidden=false;
     detail.scrollTop=0;
     byId('template-title').textContent=choice.name;
-    byId('template-description').textContent=choice.description;
+    byId('template-description').textContent=choice.use+'. '+choice.description+
+      (choice.fields.length?' 전용 입력 항목: '+choice.fields.filter(key=>key!=='eventEnd').map(key=>fieldNames[key]).join(', ')+'.':'');
     byId('template-source').textContent=creating?'YUNLU 예시입니다. 사진과 상품은 복사되지 않습니다.':'현재 프로젝트로 미리 봅니다. 변경 시 기존 검수 체크는 초기화됩니다.';
     setWidth(innerWidth>=1100?1440:390);
     update();
@@ -92,10 +95,11 @@
     picker.close();
     if(creating){
       tab='brief';
-      addProject({id:uid(),project:'새 프로젝트',...settings()});
+      addProject({id:uid(),project:'새 프로젝트',...settings(),history:[{date:today(),text:choice.name+' 템플릿으로 시작'}]});
       byId('field-audience').focus();
     }else if(active()===source){
       Object.assign(source,settings());
+      log(source,'홈 템플릿을 '+choice.name+'(으)로 변경'+(recommend.checked?', 추천 색·서체·반경 적용':''));
       refreshRecord(source);
       renderEditor();
       renderPreview();

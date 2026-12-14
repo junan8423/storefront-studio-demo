@@ -3,7 +3,6 @@
 const api=window.StorefrontStudio;
 const byId=id=>document.getElementById(id);
 const stages={draft:'제작 중',review:'검수 중',delivered:'납품 완료'};
-const brands={botanical:'보태니컬 · 세이지',aquatic:'워터리 · 블루',atelier:'아틀리에 · 피치',mono:'미니멀 · 흑백',night:'나이트 · 골드',clay:'내추럴 · 테라코타'};
 const labels={description:'제품 소개 및 핵심 카피',ingredients:'주요 성분 및 특징',concerns:'피부 고민별 추천',
   texture:'제형과 발림성',application:'사용 방법과 순서',routine:'스킨케어 루틴',faq:'자주 묻는 질문'};
 const won=value=>Number(value||0).toLocaleString('ko-KR')+'원';
@@ -65,11 +64,13 @@ function save(project){
     report('저장에 실패했습니다. 프로젝트 JSON으로 백업하세요.','error');
   }
 }
-function field(name,label,value,{type='text',max=80,placeholder='',area=false}={}){
+function field(name,label,value,{type='text',max=80,placeholder='',area=false,help=''}={}){
   const id='field-'+name;
+  const limits=type==='number'?'min="0" max="'+max+'" step="1"':type==='date'?'':'maxlength="'+max+'"';
   return '<label class="field" for="'+id+'">'+label+(area?
     '<textarea id="'+id+'" data-field="'+name+'" maxlength="'+max+'" placeholder="'+esc(placeholder)+'">'+esc(value)+'</textarea>':
-    '<input id="'+id+'" data-field="'+name+'" type="'+type+'" '+(type==='number'?'min="0" max="'+max+'" step="1"':'maxlength="'+max+'"')+' value="'+esc(value)+'" placeholder="'+esc(placeholder)+'">')+'</label>';
+    '<input id="'+id+'" data-field="'+name+'" type="'+type+'" '+limits+' value="'+esc(value)+'" placeholder="'+esc(placeholder)+'"'+
+    (type==='url'?' inputmode="url" spellcheck="false"':type==='tel'?' inputmode="tel"':'')+'>')+(help?'<small>'+esc(help)+'</small>':'')+'</label>';
 }
 function selectField(name,label,value,values){
   return '<label class="field" for="field-'+name+'">'+label+'<select id="field-'+name+'" data-field="'+name+'">'+
@@ -129,16 +130,38 @@ function renderPreview(){
   clearTimeout(previewTimer);
   frame.srcdoc=api.build(active());
 }
+// Fields that only some templates use. They appear when that template is chosen.
+const templateFields={
+  leadProduct:project=>selectField('leadProduct','첫 화면에 둘 상품',project.leadProduct||project.products.find(p=>!p.soldOut)?.id||'',
+    Object.fromEntries(project.products.filter(p=>p.name.trim()).map(p=>[p.id,p.name]))),
+  eventStart:project=>'<div class="field-row">'+field('eventStart','행사 시작일',project.eventStart,{type:'date'})+field('eventEnd','행사 종료일',project.eventEnd,{type:'date'})+'</div>',
+  eventEnd:()=>'',
+  coupon:project=>field('coupon','쿠폰 문구',project.coupon,{max:60,placeholder:'예) 첫 구매 10% 할인 쿠폰',help:'확정된 혜택만 적으세요. 비워 두면 쿠폰 영역이 숨겨집니다.'}),
+  cycles:project=>field('cycles','배송 주기 (쉼표로 구분, 최대 4개)',project.cycles,{max:60,placeholder:'2주, 4주, 8주'}),
+  subscribeDiscount:project=>field('subscribeDiscount','정기배송 할인율 (%)',project.subscribeDiscount,{type:'number',max:90,help:'0이면 할인 없이 금액만 계산합니다.'}),
+  subscribeNote:project=>field('subscribeNote','정기배송 변경·건너뛰기·해지 조건',project.subscribeNote,{area:true,max:600}),
+  giftNote:project=>field('giftNote','선물 포장과 메시지 카드 안내',project.giftNote,{area:true,max:600,placeholder:'포장 방법, 비용, 카드 작성 방법'}),
+  address:project=>field('address','매장 주소',project.address,{max:160}),
+  hours:project=>field('hours','영업시간',project.hours,{area:true,max:400,placeholder:'화–일 11:00–19:00\n월요일 휴무'}),
+  phone:project=>field('phone','전화번호',project.phone,{type:'tel',max:20}),
+  mapUrl:project=>field('mapUrl','지도 링크',project.mapUrl,{type:'url',max:500,placeholder:'https://',help:'https로 시작하는 지도 서비스 주소만 쓸 수 있습니다.'})
+};
+function renderTemplateFields(project){
+  const template=api.templates.find(t=>t.id===project.template);
+  if(!template.fields.length)return '';
+  return '<fieldset class="template-fields"><legend>'+esc(template.name)+' 전용 항목</legend>'+template.fields.map(key=>templateFields[key](project)).join('')+'</fieldset>';
+}
 function renderBrand(project){
   return '<div class="field-row">'+field('brand','브랜드명',project.brand,{max:60})+
-    selectField('theme','스토어 테마',project.theme,brands)+'</div>'+
+    selectField('theme','색상 팔레트',project.theme,themeOptions(project))+'</div>'+
     field('headline','메인 헤드라인',project.headline,{area:true,max:160})+
     field('introduction','메인 소개',project.introduction,{area:true,max:1200})+
     assetField('hero','메인 이미지',project.hero)+
     '<details><summary>브랜드 이야기와 이벤트</summary>'+
     field('story','브랜드 이야기',project.story,{area:true,max:2200})+
     assetField('storyImage','브랜드 이야기 이미지',project.storyImage)+
-    field('promotion','이벤트 팝업 문구',project.promotion,{area:true,max:400,placeholder:'비워두면 팝업이 열리지 않습니다.'})+'</details>';
+    field('promotion','이벤트 팝업 문구',project.promotion,{area:true,max:400,placeholder:'비워두면 팝업이 열리지 않습니다.'})+'</details>'+
+    renderTemplateFields(project);
 }
 function renderCatalog(project){
   const product=project.products.find(item=>item.id===productId);
@@ -148,7 +171,8 @@ function renderCatalog(project){
   if(!product)return controls+'<p>등록된 상품이 없습니다. 상품을 추가해 스토어를 구성하세요.</p>';
   return controls+field('name','상품명',product.name,{max:100})+
     '<div class="field-row">'+field('category','상품 유형',product.category,{max:60})+field('volume','용량 또는 규격',product.volume,{max:60})+'</div>'+
-    field('price','판매가 (원)',product.price,{type:'number',max:100000000})+
+    '<div class="field-row">'+field('price','판매가 (원)',product.price,{type:'number',max:100000000})+
+    field('listPrice','정가 (할인 전, 원)',product.listPrice||'',{type:'number',max:100000000,help:'판매가보다 높을 때만 할인율이 표시됩니다.'})+'</div>'+
     field('benefit','구매 혜택',product.benefit,{max:100,placeholder:'확정된 혜택이 있을 때만 입력하세요'})+
     '<label class="check"><input type="checkbox" data-field="soldOut"'+(product.soldOut?' checked':'')+'>품절로 표시하고 구매 중지</label>'+
     assetField('image','상품 이미지',product.image)+
@@ -160,6 +184,7 @@ function renderHandoff(project){
     '<div class="field-row">'+selectField('stage','제작 상태',project.stage,stages)+
     field('estimate','제작 견적 (원)',project.estimate,{type:'number',max:1000000000})+'</div>'+
     field('shipping','배송·교환 및 고객 안내',project.shipping,{area:true,max:1800})+
+    field('business','사업자 정보 (푸터)',project.business,{area:true,max:600,placeholder:'상호, 대표자, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터',help:'전자상거래 사이트 푸터에 표시하는 정보입니다. 비워 두면 미리보기에 [콘텐츠 필요]로 표시됩니다.'})+
     '<ul><li>고객사와 제작 견적은 프로젝트 JSON에 저장됩니다.</li><li>고객 확인용 HTML에는 회원·결제·상담의 시연 화면이 포함됩니다.</li></ul>';
 }
 function renderEditor(){
@@ -253,7 +278,10 @@ document.addEventListener('click',event=>{
   }
   if(button.id==='refresh-preview')renderPreview();
   if(button.id==='run-audit')runAudit(project);
-  if(button.id==='export-design')download(designRecord(project),'DESIGN.md','text/markdown;charset=utf-8');
+  if(button.id==='export-design'){
+    log(project,'DESIGN.md 내보냄');save(project);
+    download(designRecord(project),'DESIGN.md','text/markdown;charset=utf-8');
+  }
   if(button.id==='export-project') download(JSON.stringify(api.normalize(project),null,2),'json','application/json');
   if(button.id==='export-html'){
     if(!project.brand.trim()||!project.products.some(item=>item.name?.trim())){
@@ -279,7 +307,14 @@ editor.addEventListener('input',event=>{
     }else if(field.startsWith('check-')){
       project.brief.checks[Number(field.slice(6))]=value;
       byId('progress').textContent=progress(project);
+    }else if(field==='status'){
+      project.brief.status=value;
+      project.brief.statusDate=value==='confirmed'?today():'';
+      log(project,value==='confirmed'?'방향 확정':'방향을 제안 상태로 되돌림');
+      save(project);renderEditor();byId('field-status').focus();return;
     }else project.brief[field]=value;
+    const steps=editor.querySelector('.flow');
+    if(steps)steps.outerHTML=renderFlow(project);
     save(project);return;
   }
   editorRecord(project)[field]=value;
