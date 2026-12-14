@@ -11,10 +11,12 @@
   const HELP={source:'확인한 자료만 적습니다. 화면에 "출처"로 함께 표시됩니다.',period:'예) 2025.01~2025.12 누적, 성인 남녀 40명 8주',
     url:'youtube.com 또는 youtu.be 주소만 넣을 수 있습니다.',a:'',note:''};
   const groupName=Object.fromEntries(kit.groups);
-  const productOf=project=>project.products.find(p=>p.id===productId);
+  // The owner is the product being edited, or the event being edited in the pages tab.
+  const forEvent=()=>tab==='pages';
+  const productOf=project=>forEvent()?window.StudioPagesUI?.owner(project):project.products.find(p=>p.id===productId);
   const sectionsOf=product=>product.sections||(product.sections=[]);
   const input=(id,label,value,{area=false,max=120,help='',type='text',placeholder=''}={},path)=>
-    '<label class="field" for="'+id+'">'+label+(area?'<textarea id="'+id+'" data-sx="'+path+'" maxlength="'+max+'" rows="3" placeholder="'+esc(placeholder)+'">'+esc(value)+'</textarea>':
+    '<label class="field" for="'+id+'"><span>'+label+'</span>'+(area?'<textarea id="'+id+'" data-sx="'+path+'" maxlength="'+max+'" rows="3" placeholder="'+esc(placeholder)+'">'+esc(value)+'</textarea>':
     '<input id="'+id+'" data-sx="'+path+'" type="'+type+'" maxlength="'+max+'" value="'+esc(value)+'" placeholder="'+esc(placeholder)+'"'+(type==='url'?' inputmode="url" spellcheck="false"':'')+'>')+
     (help?'<small>'+esc(help)+'</small>':'')+'</label>';
   const imageField=(id,label,value,path)=>'<div class="asset-row"><label class="field" for="'+id+'">'+esc(label)+
@@ -60,14 +62,15 @@
   }
   function render(project,product){
     const list=sectionsOf(product);
-    const kind=kindOf(project);
+    const kind=kindOf(project),event=forEvent();
     const missing=list.reduce((a,s)=>a+(kit.missing(s).length?1:0),0);
     return '<details open id="blocks"><summary>상세 섹션 · '+list.length+' / '+kit.LIMIT+(missing?' · 확인 필요 '+missing:'')+'</summary>'+
-      '<p class="hint">상품 상세에 위에서부터 차례로 나옵니다. 유형 '+kit.types.length+'가지, 유형마다 모양을 고를 수 있습니다. 숫자 · 수상 · 시험 · 후기처럼 근거가 필요한 섹션은 출처와 기간을 함께 적어야 납품 확인을 통과합니다.</p>'+
+      '<p class="hint">'+(event?'이벤트 본문에':'상품 상세에')+' 위에서부터 차례로 나옵니다. 유형 '+kit.types.length+'가지, 유형마다 모양을 고를 수 있습니다. 숫자 · 수상 · 시험 · 후기처럼 근거가 필요한 섹션은 출처와 기간을 함께 적어야 납품 확인을 통과합니다.</p>'+
       '<div class="sx-toolbar"><button type="button" class="button primary" id="sx-add"'+(list.length>=kit.LIMIT?' disabled':'')+' aria-haspopup="dialog">＋ 섹션 추가</button>'+
-      '<button type="button" class="button" id="sx-recipe" aria-haspopup="dialog">'+esc(kind.label)+' 추천 구성</button>'+
-      '<button type="button" class="button" id="ai-open">AI 문구 초안</button></div>'+
-      (list.length?'<ol class="sx-list">'+list.map((s,i)=>sectionEditor(s,i,list.length)).join('')+'</ol>':'<p class="sx-empty">아직 섹션이 없습니다. "'+esc(kind.label)+' 추천 구성"으로 업종에 맞는 빈 틀을 한 번에 깔거나, 섹션을 하나씩 추가하세요.</p>')+
+      (event?'':'<button type="button" class="button" id="sx-recipe" aria-haspopup="dialog">'+esc(kind.label)+' 추천 구성</button>'+
+      '<button type="button" class="button" id="ai-open">AI 문구 초안</button>')+'</div>'+
+      (list.length?'<ol class="sx-list">'+list.map((s,i)=>sectionEditor(s,i,list.length)).join('')+'</ol>':'<p class="sx-empty">'+(event?'아직 섹션이 없습니다. 혜택 요약, 사진, 비교표처럼 이벤트를 설명할 섹션을 추가하세요.':
+        '아직 섹션이 없습니다. "'+esc(kind.label)+' 추천 구성"으로 업종에 맞는 빈 틀을 한 번에 깔거나, 섹션을 하나씩 추가하세요.')+'</p>')+
       (list.length>3?'<button type="button" class="button" data-sx-act="add-end"'+(list.length>=kit.LIMIT?' disabled':'')+'>＋ 맨 아래에 섹션 추가</button>':'')+'</details>';
   }
 
@@ -197,7 +200,7 @@
     if(focusIndex<0)return;
     frame.contentWindow?.postMessage({sx:focusIndex},'*');
   }
-  frame.addEventListener('load',()=>{if(tab==='catalog')scrollPreview();});
+  frame.addEventListener('load',()=>{if(tab==='catalog'||tab==='pages')scrollPreview();});
 
   // ---- picker ----
   const dialog=byId('sx-picker');
@@ -248,7 +251,7 @@
     byId('sxp-desc').textContent=t.desc;
     const full=sectionsOf(productOf(project)||{sections:[]}).length>=kit.LIMIT;
     byId('sxp-actions').innerHTML=Object.entries(t.v).filter(([v])=>v!=='auto').map(([v,name])=>'<button type="button" class="button'+(v==='a'?' primary':'')+'" data-sxp-add="'+v+'"'+(full?' disabled':'')+'>'+esc(name)+' 모양으로 추가</button>').join('')+
-      (full?'<p class="hint">섹션은 상품당 '+kit.LIMIT+'개까지입니다.</p>':'');
+      (full?'<p class="hint">섹션은 '+(forEvent()?'이벤트':'상품')+'당 '+kit.LIMIT+'개까지입니다.</p>':'');
     byId('sxp-frame').srcdoc=frameDoc(project,Object.entries(t.v).filter(([v])=>v!=='auto').map(([v,name])=>'<p class="demo-label">'+esc(name)+'</p>'+kit.render(demo(id,v),ctx,0)).join(''));
   }
   function showRecipe(key){
@@ -278,7 +281,7 @@
   function renderNav(query){
     const q=query.trim().replace(/\s/g,'');
     const match=t=>!q||(t.name+t.desc+groupName[t.group]).replace(/\s/g,'').includes(q);
-    byId('sxp-nav').innerHTML=(q?'':'<button type="button" class="sxp-recipe" data-sxp-recipe aria-pressed="false"><strong>업종 추천 구성</strong><small>업종에 맞는 순서로 빈 틀을 한 번에</small></button>')+
+    byId('sxp-nav').innerHTML=(q||forEvent()?'':'<button type="button" class="sxp-recipe" data-sxp-recipe aria-pressed="false"><strong>업종 추천 구성</strong><small>업종에 맞는 순서로 빈 틀을 한 번에</small></button>')+
       kit.groups.map(([g,label])=>{
         const list=kit.types.filter(t=>t.group===g&&match(t));
         return list.length?'<h3>'+esc(label)+'</h3><ul>'+list.map(t=>'<li><button type="button" data-sxp-type="'+t.id+'" aria-pressed="'+(t.id===pickerType)+'"><strong>'+esc(t.name)+'</strong><small>'+Object.keys(t.v).filter(v=>v!=='auto').length+'가지 모양</small></button></li>').join('')+'</ul>':'';

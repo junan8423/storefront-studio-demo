@@ -1,0 +1,221 @@
+'use strict';
+// "페이지" tab: required store pages (events, benefits, reviews, notices, FAQ, customer center, inquiry).
+// Uses studio.js globals: api, byId, esc, active, editor, tab, renderEditor, renderPreview, refreshRecord, report, resizedImage.
+(function(){
+  const kit=api&&api.pages;
+  if(!kit)return;
+  let eventId='',route='#pg/event';
+  const open=new Set(['event']);
+  const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const blank=()=>api.normalize({products:[]}).pages;
+  const pagesOf=project=>{
+    if(!project.pages||!project.pages.on)project.pages=api.normalize(project).pages||blank();
+    return project.pages;
+  };
+  const eventOf=project=>{
+    const list=pagesOf(project).events;
+    return list.find(e=>e.id===eventId)||list[0]||null;
+  };
+  const fid=path=>'pgf-'+path.replace(/\./g,'-');
+  const get=(obj,path)=>path.split('.').reduce((o,k)=>o==null?o:o[k],obj);
+  function set(obj,path,value){
+    const keys=path.split('.'),last=keys.pop();
+    const target=keys.reduce((o,k)=>o==null?o:o[k],obj);
+    if(target&&typeof target==='object'&&last!=='__proto__'&&last!=='constructor')target[last]=value;
+  }
+  const inp=(path,label,value,{area=false,max=120,type='text',help='',placeholder='',rows=3}={})=>
+    '<label class="field" for="'+fid(path)+'">'+label+(area?'<textarea id="'+fid(path)+'" data-pg="'+path+'" maxlength="'+max+'" rows="'+rows+'" placeholder="'+esc(placeholder)+'">'+esc(value)+'</textarea>':
+    '<input id="'+fid(path)+'" data-pg="'+path+'" type="'+type+'"'+(type==='date'?'':' maxlength="'+max+'"')+' value="'+esc(value)+'" placeholder="'+esc(placeholder)+'"'+
+    (type==='url'||type==='email'?' spellcheck="false" inputmode="'+type+'"':type==='tel'?' inputmode="tel"':'')+'>')+(help?'<small>'+esc(help)+'</small>':'')+'</label>';
+  const sel=(path,label,value,options)=>'<label class="field" for="'+fid(path)+'">'+label+'<select id="'+fid(path)+'" data-pg="'+path+'">'+
+    Object.entries(options).map(([k,v])=>'<option value="'+esc(k)+'"'+(String(k)===String(value)?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>';
+  const chk=(path,label,value)=>'<label class="check"><input type="checkbox" id="'+fid(path)+'" data-pg="'+path+'"'+(value?' checked':'')+'>'+label+'</label>';
+  const img=(path,label,value)=>'<div class="asset-row"><label class="field" for="'+fid(path)+'">'+esc(label)+(value?'<img class="asset-thumb" src="'+value+'" alt="현재 등록 사진">':'')+
+    '<input id="'+fid(path)+'" type="file" data-pg-image="'+path+'" accept="image/png,image/jpeg,image/webp"><small>JPG · PNG · WebP · 12 MB 이하</small></label>'+
+    (value?'<button type="button" class="button" data-pg-act="img-del" data-pg-path="'+path+'">사진 지우기</button>':'')+'</div>';
+  const view=(hash,label='미리보기')=>'<button type="button" class="button" data-pg-view="'+esc(hash)+'">'+esc(label)+'</button>';
+  // Editable rows: move, delete and add buttons share one handler.
+  function rows(list,path,label,max,fields){
+    return '<fieldset class="sx-rows"><legend>'+esc(label)+' · '+list.length+' / '+max+'</legend>'+list.map((item,n)=>
+      '<div class="sx-row"><div class="sx-row-head"><strong>'+(n+1)+'</strong>'+
+      '<button type="button" class="mini" data-pg-act="up" data-pg-path="'+path+'" data-pg-i="'+n+'"'+(n?'':' disabled')+' aria-label="'+(n+1)+'번째 '+esc(label)+' 위로">↑</button>'+
+      '<button type="button" class="mini" data-pg-act="down" data-pg-path="'+path+'" data-pg-i="'+n+'"'+(n<list.length-1?'':' disabled')+' aria-label="'+(n+1)+'번째 '+esc(label)+' 아래로">↓</button>'+
+      '<button type="button" class="mini danger" data-pg-act="del" data-pg-path="'+path+'" data-pg-i="'+n+'" aria-label="'+(n+1)+'번째 '+esc(label)+' 삭제">삭제</button></div>'+
+      '<div class="sx-row-fields">'+fields(item,path+'.'+n,n)+'</div></div>').join('')+
+      '<button type="button" class="button" data-pg-act="add" data-pg-path="'+path+'"'+(list.length>=max?' disabled':'')+'>＋ '+esc(label)+' 추가</button></fieldset>';
+  }
+  const section=(id,title,hash,body)=>'<details class="pg-group" id="pg-sec-'+id+'" data-pg-group="'+id+'" data-pg-page="'+esc(hash)+'"'+(open.has(id)?' open':'')+'><summary>'+esc(title)+'</summary>'+body+'</details>';
+
+  function render(project){
+    const P=pagesOf(project),day=localDay();
+    const names=Object.fromEntries(project.products.filter(p=>p.name.trim()).map(p=>[p.id,p.name]));
+    const toggles='<fieldset class="pg-ons"><legend>쓸 페이지</legend><p class="hint">끈 페이지는 메뉴와 푸터 링크에서 빠지고, 주소로 들어오면 "준비 중" 화면이 나옵니다.</p><ul>'+
+      kit.pages.map(p=>'<li>'+chk('on.'+p.id,esc(p.name),P.on[p.id])+view('#pg/'+p.id)+'</li>').join('')+'</ul></fieldset>';
+    const cs=section('cs','고객센터 연락처','#pg/cs','<p class="hint">비워 두면 브랜드 탭의 전화번호·영업시간을 씁니다. 실제로 받는 연락처만 적으세요.</p>'+
+      '<div class="field-row">'+inp('cs.phone','대표 전화',P.cs.phone,{type:'tel',max:20,placeholder:'1588-0000'})+inp('cs.email','이메일',P.cs.email,{type:'email',max:80})+'</div>'+
+      inp('cs.hours','운영 시간',P.cs.hours,{area:true,max:300,placeholder:'평일 10:00 – 17:00 (점심 12:30 – 13:30)\n주말·공휴일 휴무'})+
+      inp('cs.kakao','카카오톡 상담 링크',P.cs.kakao,{type:'url',max:200,placeholder:'https://pf.kakao.com/…',help:'https로 시작하는 주소만 쓸 수 있습니다.'})+
+      inp('cs.chat','채팅 상담 안내',P.cs.chat,{max:200,placeholder:'예) 화면 오른쪽 아래 상담 버튼 (평일 10–17시)'}));
+    // events
+    const ev=eventOf(project),ei=ev?P.events.indexOf(ev):-1;
+    const statusName={on:'진행 중',soon:'예정',end:'종료'};
+    const picker='<div class="pg-pick" role="group" aria-label="편집할 이벤트">'+P.events.map(e=>
+      '<button type="button" data-pg-event="'+esc(e.id)+'" aria-pressed="'+(e===ev)+'"><strong>'+esc(e.title||'제목 없는 이벤트')+'</strong><small>'+statusName[kit.status(e,day)]+(e.start||e.end?' · '+esc((e.start||'')+' – '+(e.end||'상시')):'')+'</small></button>').join('')+
+      '<button type="button" class="button" data-pg-act="add-event"'+(P.events.length>=kit.LIMIT.events?' disabled':'')+'>＋ 이벤트 추가</button></div>';
+    const base='events.'+ei;
+    const evBody=ev?'<div class="pg-ev-edit">'+inp(base+'.title','<span>이벤트 제목 <em class="sx-req">필수</em></span>',ev.title,{max:80})+
+      '<div class="field-row">'+inp(base+'.start','시작일',ev.start,{type:'date'})+inp(base+'.end','종료일',ev.end,{type:'date',help:'비우면 "상시"로 표시합니다. 종료일이 지나면 종료 탭으로 옮겨집니다.'})+'</div>'+
+      img(base+'.image','배너 사진 (가로형 권장)',ev.image)+
+      inp(base+'.summary','한 줄 소개',ev.summary,{area:true,max:300,rows:2})+
+      '<div class="field-row">'+inp(base+'.target','대상',ev.target,{max:120,placeholder:'예) 전 회원, 첫 구매 고객'})+inp(base+'.coupon','쿠폰 버튼 문구',ev.coupon,{max:30,placeholder:'예) 15% 쿠폰 받기',help:'비우면 버튼이 없습니다.'})+'</div>'+
+      inp(base+'.benefit','혜택',ev.benefit,{max:200,placeholder:'확정된 혜택만 적으세요'})+
+      inp(base+'.howto','참여 방법 (한 줄에 한 단계)',ev.howto,{area:true,max:800,rows:3})+
+      inp(base+'.caution','유의사항 (한 줄에 한 항목)',ev.caution,{area:true,max:1200,rows:4,help:'기간, 중복 사용, 지급 시점, 조기 종료 조건을 적어 두면 분쟁을 줄일 수 있습니다.'})+
+      (Object.keys(names).length?'<fieldset class="pg-products"><legend>대상 상품</legend>'+Object.entries(names).map(([id,name])=>
+        '<label class="check"><input type="checkbox" data-pg-product="'+esc(id)+'"'+(ev.products.includes(id)?' checked':'')+'>'+esc(name)+'</label>').join('')+'</fieldset>':'')+
+      (window.StudioSectionsUI?StudioSectionsUI.render(project,ev):'')+
+      '<div class="block-tools">'+view('#pg/event/'+ev.id,'이 이벤트 미리보기')+
+      '<button type="button" class="button" data-pg-act="up" data-pg-path="events" data-pg-i="'+ei+'"'+(ei?'':' disabled')+'>목록에서 앞으로</button>'+
+      '<button type="button" class="button danger" data-pg-act="del" data-pg-path="events" data-pg-i="'+ei+'">이 이벤트 삭제</button></div></div>':
+      '<p class="sx-empty">이벤트가 없습니다. "＋ 이벤트 추가"로 기획전이나 혜택 행사를 만드세요.</p>';
+    const events=section('event','이벤트 · 기획전 '+P.events.length,'#pg/event','<p class="hint">시작일과 종료일로 진행 중 · 예정 · 종료가 자동으로 나뉩니다. 쿠폰 발급과 할인은 카페24 쿠폰·프로모션 설정에서 실제로 만듭니다.</p>'+picker+evBody);
+    const b=P.benefits;
+    const benefit=section('benefit','혜택 모음','#pg/benefit','<p class="hint">카페24 회원 등급·쿠폰·적립금 설정과 같은 값을 적으세요. 화면 문구만 만들고 실제 혜택은 카페24에서 설정합니다.</p>'+
+      rows(b.tiers,'benefits.tiers','회원 등급',kit.LIMIT.tiers,(t,p)=>inp(p+'.name','등급 이름',t.name,{max:30})+inp(p+'.cond','조건',t.cond,{max:80,placeholder:'최근 6개월 10만 원 이상'})+inp(p+'.perks','혜택',t.perks,{max:200}))+
+      rows(b.coupons,'benefits.coupons','쿠폰',kit.LIMIT.coupons,(c,p)=>inp(p+'.name','쿠폰 이름',c.name,{max:40})+inp(p+'.amount','할인',c.amount,{max:30,placeholder:'10% 또는 3,000원'})+inp(p+'.cond','사용 조건',c.cond,{max:100}))+
+      inp('benefits.points','적립금 안내',b.points,{area:true,max:800,placeholder:'적립 비율, 사용 가능 금액, 소멸 기간'}));
+    const r=P.review;
+    const ratingOpts={5:'★★★★★ 5',4:'★★★★ 4',3:'★★★ 3',2:'★★ 2',1:'★ 1'};
+    const review=section('review','리뷰','#pg/review','<p class="hint">후기를 지어내지 않습니다. 리뷰 앱을 쓰면 앱 위젯 자리만 만들고, 쓰지 않으면 실제 구매 후기를 옮겨 적습니다. "실제 구매 후기 확인"에 체크한 후기만 납품 화면에 나옵니다.</p>'+
+      '<div class="field-row">'+chk('review.app','리뷰 앱 사용 (위젯 자리만 표시)',r.app)+sel('review.appName','리뷰 앱',r.appName,kit.REVIEW_APPS)+'</div>'+
+      inp('review.policy','리뷰 수집·처리 기준',r.policy,{area:true,max:2000,rows:4,placeholder:'어떤 후기를 보여 주는지, 가리는 기준, 혜택 제공 후기 표시 방법',help:'후기 페이지 위쪽 "리뷰 수집·처리 기준"에 나옵니다.'})+
+      (r.app?'':rows(r.items,'review.items','후기',kit.LIMIT.reviews,(x,p)=>sel(p+'.product','상품',x.product,{'':'상품 고르기',...names})+sel(p+'.rating','별점',x.rating,ratingOpts)+
+        inp(p+'.option','구매 옵션',x.option,{max:60})+inp(p+'.author','작성자 (화면에는 첫 글자만)',x.author,{max:20})+inp(p+'.date','작성일',x.date,{type:'date'})+
+        inp(p+'.text','후기 본문',x.text,{area:true,max:1000,rows:3})+img(p+'.image','후기 사진',x.image)+chk(p+'.real','실제 구매 후기에서 옮겨 적었고 게시 동의를 확인했습니다',x.real))));
+    const notice=section('notice','공지사항 '+P.notices.length,'#pg/notice',rows(P.notices,'notices','공지',kit.LIMIT.notices,(x,p)=>inp(p+'.title','제목',x.title,{max:100})+
+      inp(p+'.date','게시일',x.date,{type:'date'})+chk(p+'.pinned','목록 맨 위에 고정',x.pinned)+inp(p+'.body','본문',x.body,{area:true,max:4000,rows:4})));
+    const cats=Object.fromEntries(kit.FAQ_CATS.map(c=>[c,c]));
+    const missingStarter=kit.STARTER_FAQ.filter(([,q])=>!P.faqs.some(f=>f.q===q)).length;
+    const faq=section('faq','자주 묻는 질문 '+P.faqs.length,'#pg/faq','<div class="sx-toolbar"><button type="button" class="button" data-pg-act="starter"'+(missingStarter&&P.faqs.length<kit.LIMIT.faqs?'':' disabled')+'>자주 쓰는 질문 넣기 ('+missingStarter+')</button></div>'+
+      '<p class="hint">질문만 넣고 답은 비워 둡니다. 쇼핑몰의 실제 배송·교환 정책으로 답을 채우세요.</p>'+
+      rows(P.faqs,'faqs','질문',kit.LIMIT.faqs,(x,p)=>sel(p+'.cat','분류',x.cat,cats)+inp(p+'.q','질문',x.q,{max:160})+inp(p+'.a','답변',x.a,{area:true,max:1600,rows:3})));
+    const inquiry=section('inquiry','1:1 문의 · 상품 Q&A','#pg/inquiry',inp('inquiryCats','문의 분류 (쉼표로 구분, 최대 8개)',P.inquiryCats,{max:120})+
+      '<p class="hint">문의 화면은 시연용입니다. 실제 접수와 답변은 카페24 게시판(1:1 문의, 상품 Q&A)에서 합니다.</p>'+view('#pg/qna','상품 Q&A 미리보기'));
+    return '<p class="hint">쇼핑몰 운영에 필요한 공용 페이지입니다. 카페24로 납품할 때는 납품 탭의 "카페24 적용 안내"에 페이지별 적용 방법과 공통 스타일이 함께 들어갑니다.</p>'+
+      toggles+cs+events+benefit+review+notice+faq+inquiry;
+  }
+
+  // ---- editing ----
+  function changed(project,focus,rerender=true){
+    if(rerender)renderEditor();
+    refreshRecord(project);
+    if(focus){const el=typeof focus==='string'?editor.querySelector(focus):focus;el?.focus();}
+  }
+  function showRoute(hash){
+    if(!hash||hash===route)return;
+    route=hash;
+    if(tab==='pages')renderPreview();
+  }
+  editor.addEventListener('input',event=>{
+    const el=event.target,path=el.dataset.pg;
+    if(!path||tab!=='pages')return;
+    const project=active(),P=pagesOf(project);
+    set(P,path,el.type==='checkbox'?el.checked:el.value);
+    const rerender=path==='review.app';
+    changed(project,rerender?'#'+fid(path):null,rerender);
+  });
+  editor.addEventListener('change',async event=>{
+    const el=event.target;
+    if(tab!=='pages')return;
+    if(el.dataset.pgProduct){
+      const project=active(),ev=eventOf(project);
+      if(!ev)return;
+      ev.products=el.checked?[...new Set([...ev.products,el.dataset.pgProduct])]:ev.products.filter(id=>id!==el.dataset.pgProduct);
+      changed(project,null,false);return;
+    }
+    if(!el.dataset.pgImage)return;
+    const file=el.files[0];
+    if(!file)return;
+    if(!/^image\/(?:png|jpe?g|webp)$/i.test(file.type)||file.size>12*1024*1024){report('12 MB 이하의 JPG, PNG, WebP 사진을 고르세요.','error');el.value='';return;}
+    const project=active(),path=el.dataset.pgImage;
+    try{
+      const data=await resizedImage(file);
+      set(pagesOf(project),path,data);
+      if(active()===project&&tab==='pages')changed(project,'#'+fid(path));else refreshRecord(project);
+    }catch{report('사진을 읽을 수 없습니다. 다른 파일을 고르세요.','error');}
+  });
+  editor.addEventListener('toggle',event=>{
+    const d=event.target;
+    if(!d.dataset||!d.dataset.pgGroup)return;
+    if(d.open)open.add(d.dataset.pgGroup);else open.delete(d.dataset.pgGroup);
+  },true);
+  editor.addEventListener('focusin',event=>{
+    if(tab!=='pages')return;
+    const group=event.target.closest('[data-pg-page]');
+    if(!group)return;
+    const ev=group.id==='pg-sec-event'&&eventOf(active());
+    showRoute(ev&&event.target.closest('.pg-ev-edit')?'#pg/event/'+ev.id:group.dataset.pgPage);
+  });
+  editor.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button||tab!=='pages')return;
+    const project=active(),P=pagesOf(project);
+    if(button.dataset.pgView){route='';showRoute(button.dataset.pgView);report('미리보기를 '+button.dataset.pgView.replace('#pg/','')+' 화면으로 옮겼습니다.');return;}
+    if(button.dataset.pgEvent){
+      eventId=button.dataset.pgEvent;route='#pg/event/'+eventId;
+      renderEditor();renderPreview();
+      editor.querySelector('[data-pg-event="'+CSS.escape(eventId)+'"]')?.focus();return;
+    }
+    const act=button.dataset.pgAct;
+    if(!act)return;
+    if(act==='add-event'){
+      if(P.events.length>=kit.LIMIT.events)return;
+      const id='ev'+Date.now().toString(36);
+      P.events.push({id,title:'',start:localDay(),end:'',image:'',summary:'',target:'',benefit:'',coupon:'',howto:'',caution:'',products:[],sections:[]});
+      eventId=id;route='#pg/event/'+id;
+      changed(project,'#'+fid('events.'+(P.events.length-1)+'.title'));renderPreview();return;
+    }
+    if(act==='starter'){
+      const room=kit.LIMIT.faqs-P.faqs.length;
+      const add=kit.STARTER_FAQ.filter(([,q])=>!P.faqs.some(f=>f.q===q)).slice(0,room).map(([cat,q],n)=>({id:'fq'+Date.now().toString(36)+n,cat,q,a:''}));
+      P.faqs.push(...add);
+      changed(project,'[data-pg-act="starter"]');
+      report('질문 '+add.length+'개를 넣었습니다. 답변은 쇼핑몰 정책에 맞게 채우세요.');return;
+    }
+    const path=button.dataset.pgPath;
+    if(act==='img-del'){set(P,path,'');changed(project,'#'+fid(path));return;}
+    const list=get(P,path);
+    if(!Array.isArray(list))return;
+    const i=Number(button.dataset.pgI);
+    if(act==='add'){
+      const max={'benefits.tiers':kit.LIMIT.tiers,'benefits.coupons':kit.LIMIT.coupons,'review.items':kit.LIMIT.reviews,notices:kit.LIMIT.notices,faqs:kit.LIMIT.faqs}[path];
+      if(list.length>=max)return;
+      const fresh={notices:()=>({id:'nt'+Date.now().toString(36),title:'',date:localDay(),pinned:false,body:''}),faqs:()=>({id:'fq'+Date.now().toString(36),cat:'기타',q:'',a:''}),
+        'review.items':()=>({id:'rv'+Date.now().toString(36),product:'',rating:5,option:'',text:'',author:'',date:localDay(),image:'',real:false})}[path];
+      list.push(fresh?fresh():{});
+      const first={'benefits.tiers':'name','benefits.coupons':'name','review.items':'product',notices:'title',faqs:'q'}[path];
+      changed(project,'#'+fid(path+'.'+(list.length-1)+'.'+first));return;
+    }
+    if(!(i>=0&&i<list.length))return;
+    if(act==='up'||act==='down'){
+      const j=i+(act==='up'?-1:1);
+      if(j<0||j>=list.length)return;
+      [list[i],list[j]]=[list[j],list[i]];
+      changed(project,path==='events'?'[data-pg-event="'+CSS.escape(list[j].id)+'"]':'[data-pg-act="'+act+'"][data-pg-path="'+path+'"][data-pg-i="'+j+'"]:not([disabled])');
+      if(document.activeElement===document.body)editor.querySelector('[data-pg-act="del"][data-pg-path="'+path+'"][data-pg-i="'+j+'"]')?.focus();
+      return;
+    }
+    if(act==='del'){
+      const item=list[i];
+      const filled=Object.entries(item).some(([k,v])=>k!=='id'&&k!=='date'&&k!=='start'&&k!=='rating'&&k!=='cat'&&(Array.isArray(v)?v.length:v));
+      if(filled&&!window.confirm((i+1)+'번째 항목을 삭제할까요? 입력한 내용은 사라집니다.'))return;
+      list.splice(i,1);
+      if(path==='events'){eventId=list[Math.min(i,list.length-1)]?.id||'';route=eventId?'#pg/event/'+eventId:'#pg/event';renderPreview();}
+      changed(project,path==='events'?(eventId?'[data-pg-event="'+CSS.escape(eventId)+'"]':'[data-pg-act="add-event"]'):'[data-pg-act="add"][data-pg-path="'+path+'"]');
+    }
+  });
+  window.StudioPagesUI={render,owner:eventOf,route:project=>{
+    if(route.startsWith('#pg/event/')&&!pagesOf(project).events.some(e=>'#pg/event/'+e.id===route))route='#pg/event';
+    return route;
+  }};
+})();

@@ -154,7 +154,8 @@ window.addEventListener('resize',fitPreview);
 function renderPreview(){
   clearTimeout(previewTimer);
   const project=active(),product=tab==='catalog'&&project.products.find(p=>p.id===productId&&p.name.trim());
-  frame.srcdoc=api.build(project,product?{route:'#p/'+product.id}:{});
+  const page=tab==='pages'&&window.StudioPagesUI?StudioPagesUI.route(project):'';
+  frame.srcdoc=api.build(project,page?{route:page}:product?{route:'#p/'+product.id}:{});
 }
 function resizedImage(file){
   return createImageBitmap(file).then(bitmap=>{
@@ -243,7 +244,7 @@ function renderEditor(){
   const project=active();
   document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
   byId('tip').textContent=tips[tab];
-  editor.innerHTML=({brief:renderBrief,brand:renderBrand,catalog:renderCatalog,design:renderDesign,audit:renderAudit,handoff:renderHandoff,
+  editor.innerHTML=({brief:renderBrief,brand:renderBrand,catalog:renderCatalog,pages:p=>window.StudioPagesUI?StudioPagesUI.render(p):'',design:renderDesign,audit:renderAudit,handoff:renderHandoff,
     ads:p=>window.StudioAds?StudioAds.render(p):''})[tab](project);
   if(tab==='ads')window.StudioAds?.mounted(project);
 }
@@ -297,11 +298,11 @@ document.addEventListener('click',event=>{
   const project=active();
   if(button.dataset.project){choose(button.dataset.project,true);return;}
   if(button.dataset.tab){
-    const was=tab==='catalog';
+    const routed=t=>t==='catalog'||t==='pages',was=tab;
     tab=button.dataset.tab;
     const next=editor.contains(button);
     renderEditor();
-    if(was!==(tab==='catalog'))renderPreview();
+    if(was!==tab&&(routed(was)||routed(tab)))renderPreview();
     if(next)document.querySelector('.tabs [aria-pressed=true]').focus();
     return;
   }

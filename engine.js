@@ -3,6 +3,8 @@
   // Detail sections live in sections.js; engine.build() embeds the same kit into the store page.
   const sectionKit=typeof root.StudioSectionKit==='function'?root.StudioSectionKit:typeof require==='function'?require('./sections.js'):null;
   const kit=sectionKit?sectionKit():null;
+  const pageKitSource=typeof root.StudioPageKit==='function'?root.StudioPageKit:typeof require==='function'?require('./pages.js'):null;
+  const pageKit=pageKitSource?pageKitSource():null;
   // Colour roles: page (bg), surface, wash (surface-muted), ink (text), muted, line (border), accent (primary).
   // Derived in tokens(): onAccent, accentHover, focus, danger, success.
   const palettes = {
@@ -201,7 +203,7 @@
     const template=legacyTemplates[source.template]||source.template;
     const map=clean(source.mapUrl,500);
     const history=Array.isArray(source.history)?source.history.slice(-40).map(entry=>({date:day(entry?.date),text:clean(entry?.text,160)})).filter(entry=>entry.date&&entry.text):[];
-    return {
+    const out={
       id:id(source.id), brand:clean(source.brand,60), client:clean(source.client,80),
       project:clean(source.project,80), stage:stages.includes(source.stage)?source.stage:'draft',
       theme:Object.hasOwn(palettes,source.theme)?source.theme:'sage', estimate:integer(source.estimate,1000000000),
@@ -247,6 +249,8 @@
           soldOut:product.soldOut===true,benefit:clean(product.benefit,100),opt1,opt1Values,opt2,opt2Values,sections,...details,...info};
       })
     };
+    out.pages=pageKit?pageKit.normalize(source.pages,{clean,photo,day,id,productIds:out.products.map(p=>p.id),sections:list=>kit?kit.normalizeList(list):[]}):{};
+    return out;
   }
 
   // Runs inside the generated page. Everything it needs comes in config.
@@ -330,8 +334,12 @@
       return '<header class="shop-head"><div class="tools">'+tool('menu','전체 메뉴','menu')+'</div><a href="#" class="wordmark">'+esc(config.brand)+'</a><div class="tools">'+
         tool('search','검색','search')+tool('account','마이페이지','account')+cart+'</div></header>';
     }
+    function pageLinks(){
+      return [['event','이벤트'],['benefit','혜택'],['review','리뷰'],['notice','공지사항'],['faq','자주 묻는 질문'],['cs','고객센터']].filter(([id])=>pageOn(id)).map(([id,name])=>['#pg/'+id,name]);
+    }
     function footer(){
-      return '<footer class="shop-foot"><div><strong class="wordmark">'+esc(config.brand)+'</strong>'+
+      const links=pageLinks();
+      return '<footer class="shop-foot">'+(links.length?'<nav class="foot-nav" aria-label="쇼핑몰 안내">'+links.map(([href,name])=>'<a href="'+href+'">'+esc(name)+'</a>').join('')+'</nav>':'')+'<div><strong class="wordmark">'+esc(config.brand)+'</strong>'+
         (config.business?'<p class="biz">'+esc(config.business)+'</p>':need('사업자 정보(상호, 대표자, 사업자등록번호, 통신판매업 신고번호, 주소, 고객센터)'))+
         '</div><p class="demo-note">스토어 미리보기입니다. 주문과 상담은 시연용이며 실제 결제가 일어나지 않습니다.</p></footer>';
     }
@@ -656,17 +664,26 @@
     function detail(p){
       return (details[config.detailTemplate]||details['basic-a'])(p)+fixedBuy(p);
     }
+    const pageKit=typeof StudioPageKit==='function'?StudioPageKit():null;
+    const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+    const pageOn=id=>pageKit&&config.pages&&config.pages.on&&config.pages.on[id];
+    function pageView(route){
+      if(!pageKit||!config.pages||!config.pages.on)return null;
+      return pageKit.render(route,{esc,need,inPreview,today,image,card,kit,data:config.pages,brand:config.brand,products:items,phone:config.phone,hours:config.hours});
+    }
     function render(focusMain=false){
       const target=(inPreview?previewRoute:location.hash).slice(1);
       const product=target.startsWith('p/')?find(target.slice(2)):null;
+      const page=!product&&target.startsWith('pg/')?pageView(target.slice(3)):null;
       selected=product;qty=1;chosen=[];
       if(!product&&T!=='subscribe')buyMode='once';
       if(modal.open)modal.close();
       const ribbon=config.promotion?'<button type="button" class="ribbon" data-action="promo">'+esc(config.promotion)+'</button>':'';
       root.innerHTML='<a class="skip" href="#main">본문으로 이동</a>'+ribbon+header()+
-        '<main id="main" tabindex="-1" class="'+(product?'is-detail':'is-home')+'">'+(product?detail(product):homes[T]())+'</main>'+footer()+
+        '<main id="main" tabindex="-1" class="'+(product?'is-detail':page?'is-page':'is-home')+'">'+(product?detail(product):page?page.html:homes[T]())+'</main>'+footer()+
         (T==='local'?'':'<button type="button" class="chat" data-action="chat" aria-label="고객 상담 안내">'+icon('chat')+'</button>');
-      d.title=(product?product.name+' · ':'')+config.brand;
+      d.title=(product?product.name+' · ':page?page.title+' · ':'')+config.brand;
+      if(page)pageKit.mount(d.getElementById('main'),{say,shipping:source=>open('배송 · 교환 안내','<p>'+esc(config.shipping||'배송과 교환 안내를 준비 중입니다.').replace(/\n/g,'<br>')+'</p>',source)});
       const anchor=['products','story','visit','about','plan','picks','buy','essay-products'].includes(target)&&d.getElementById(target);
       if(anchor)anchor.scrollIntoView();
       else window.scrollTo(0,0);
@@ -793,7 +810,7 @@
       const target=productOf(trigger.dataset.id||'')||selected;
       if(action==='close')modal.close();
       if(action==='menu')open('전체 메뉴','<nav class="shop-menu" aria-label="전체 메뉴"><a href="#">홈</a><a href="#products">전체 상품</a>'+(config.story?'<a href="#story">브랜드 이야기</a>':'')+
-        btn('chat','고객센터')+'</nav>',trigger);
+        pageLinks().map(([href,name])=>'<a href="'+href+'">'+esc(name)+'</a>').join('')+(pageOn('cs')?'':btn('chat','고객센터'))+'</nav>',trigger);
       if(action==='search'){open('상품 검색','<label for="shop-search">상품명 또는 유형</label><input id="shop-search" type="search" autocomplete="off"><div class="search-results" aria-live="polite"></div>',trigger);search('');}
       if(action==='account')open('마이페이지','<p>회원 로그인과 주문 조회는 운영 연동 후 제공됩니다.</p>',trigger);
       if(action==='chat')open('고객 상담','<p>'+esc(config.shipping||'상담 채널과 운영시간을 준비 중입니다.')+'</p>',trigger);
@@ -1038,6 +1055,10 @@ main>section,.land-main>section,.pdp-body>section{margin-top:clamp(48px,7vw,96px
 .info details p{padding-bottom:16px;color:var(--muted)}
 .fixed-buy{display:none}
 .shop-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px 40px;padding:40px clamp(16px,4vw,48px) 56px;background:var(--wash);color:var(--ink);font-size:.875rem}
+#main:focus{outline:none}
+.foot-nav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 4px;margin:-8px 0 8px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.foot-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px 0 0;color:var(--ink);font-weight:600}
+.foot-nav a:hover{text-decoration:underline;text-underline-offset:3px}
 .shop-foot .wordmark{display:block;text-align:left;font-size:1.125rem}
 .biz{margin-top:8px;color:var(--muted);max-width:60ch}
 .demo-note{color:var(--muted);max-width:44ch}
@@ -1356,7 +1377,8 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
     const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,feedback,ads,...data}=normalized;
     data.brand=data.brand||'내 스토어';
     data.products=data.products.filter(product=>product.name);
-    data.startRoute=typeof options.route==='string'&&/^#p\/[a-z0-9-]{1,60}$/i.test(options.route)&&data.products.some(x=>'#p/'+x.id===options.route)?options.route:'';
+    data.startRoute=typeof options.route!=='string'?'':/^#p\/[a-z0-9-]{1,60}$/i.test(options.route)&&data.products.some(x=>'#p/'+x.id===options.route)?options.route:
+      /^#pg\/[a-z]{2,12}(\/[a-z0-9-]{1,60})?$/i.test(options.route)?options.route:'';
     const kind=industries[data.industry];
     data.industryInfo={volume:kind.volume,sections:kind.sections,info:kind.info.map(key=>[key,infoLabels[key]])};
     const t=tokens(data);
@@ -1365,12 +1387,12 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
     return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
       '<meta name="theme-color" content="'+t.page+'">'+
       (data.introduction?'<meta name="description" content="'+String(data.introduction).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';').replace(/\s+/g,' ').slice(0,150)+'">':'')+
-      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+'</style></head>'+
+      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+'</style></head>'+
       '<body class="t-'+data.template+'"><div id="storefront"></div><p id="shop-status" role="status" aria-live="polite"></p>'+
       '<dialog id="shop-dialog" aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button type="button" class="close" data-action="close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="dialog-body"></div></dialog>'+
-      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
+      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
   }
-  const api={normalize,build,tokens,sections:kit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
+  const api={normalize,build,tokens,sections:kit,pages:pageKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.StorefrontStudio=api;
 })(globalThis);
