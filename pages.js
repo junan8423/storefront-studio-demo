@@ -91,10 +91,12 @@ function StudioPageKit(){
     if(!def)return null;
     if(!data.on[page])return {title:def.name,html:'<div class="pg pg-off"><div class="pg-empty">'+icon('inbox','pg-empty-i')+'<h1>준비 중인 페이지입니다</h1><p>이 쇼핑몰에서는 아직 '+esc(def.name)+' 화면을 열지 않았습니다.</p><a class="btn" href="#">홈으로</a></div></div>'};
     const need=ctx.need,P=ctx.products;
+    // Static mode writes plain HTML for Cafe24 pages: no script-driven parts, links become replaceable placeholders.
+    const st=ctx.static===true,link=r=>ctx.href?ctx.href(r):'#pg/'+r;
     const para=text=>String(text||'').split(/\n{2,}/).map(t=>'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>').join('');
     const lines=text=>String(text||'').split('\n').map(t=>t.trim()).filter(Boolean);
-    const csNav=def.group==='cs'?'<nav class="pg-subnav" aria-label="고객센터 메뉴">'+['cs','notice','faq','inquiry','qna'].filter(id=>data.on[id]).map(id=>
-      '<a href="#pg/'+id+'"'+(id===page?' aria-current="page"':'')+'>'+esc(id==='cs'?'고객센터 홈':byId[id].name)+'</a>').join('')+'</nav>':'';
+    const csNav=def.group==='cs'&&!st?'<nav class="pg-subnav" aria-label="고객센터 메뉴">'+['cs','notice','faq','inquiry','qna'].filter(id=>data.on[id]).map(id=>
+      '<a href="'+esc(link(id))+'"'+(id===page?' aria-current="page"':'')+'>'+esc(id==='cs'?'고객센터 홈':byId[id].name)+'</a>').join('')+'</nav>':'';
     const head=(title,desc,extra='')=>'<header class="pg-head"><h1>'+esc(title)+'</h1>'+(desc?'<p>'+esc(desc)+'</p>':'')+extra+'</header>'+csNav;
     const empty=(ic,title,text,actions='')=>'<div class="pg-empty">'+icon(ic,'pg-empty-i')+'<h2>'+esc(title)+'</h2>'+(text?'<p>'+esc(text)+'</p>':'')+(actions?'<div class="pg-actions">'+actions+'</div>':'')+'</div>';
     const searchBar=(id,label,placeholder)=>'<form class="pg-search" role="search" data-pg-search="'+id+'"><label class="sr" for="pg-q-'+id+'">'+esc(label)+'</label>'+
@@ -103,10 +105,11 @@ function StudioPageKit(){
       return st==='soon'?'<span class="pg-badge is-soon">예정</span>':st==='end'?'<span class="pg-badge is-end">종료</span>':
         '<span class="pg-badge is-on">진행 중</span>'+(left!==null&&left<=7?'<span class="pg-badge is-dday">'+(left===0?'오늘 마감':'D-'+left)+'</span>':'');};
     const period=e=>e.start||e.end?dot(e.start||'')+' – '+dot(e.end||'상시'):'상시 진행';
-    const eventCard=e=>'<li class="pg-ev'+(status(e,today)==='end'?' is-end':'')+'"><a href="#pg/event/'+esc(e.id)+'"><figure>'+ctx.image(e.image,e.title||'이벤트 배너')+'</figure>'+
+    const eventCard=e=>'<li class="pg-ev'+(status(e,today)==='end'?' is-end':'')+'"><a href="'+esc(link('event/'+e.id))+'"><figure>'+ctx.image(e.image,e.title||'이벤트 배너')+'</figure>'+
       '<div class="pg-ev-body"><div class="pg-badges">'+badge(e)+'</div><h3>'+esc(e.title||'제목 없는 이벤트')+'</h3><p class="pg-meta">'+icon('calendar')+period(e)+'</p>'+(e.summary?'<p class="pg-ev-sum">'+esc(e.summary)+'</p>':'')+'</div></a></li>';
     const visible=data.events.filter(e=>e.title||ctx.inPreview);
-    const couponBtn=(label,idx)=>'<button type="button" class="btn pg-coupon" data-pg-coupon="'+esc(idx)+'">'+icon('ticket')+esc(label)+'</button>';
+    const couponBtn=(label,idx)=>st?'<a class="btn pg-coupon" href="'+esc(link('coupon/'+idx))+'">'+icon('ticket')+esc(label)+'</a>':
+      '<button type="button" class="btn pg-coupon" data-pg-coupon="'+esc(idx)+'">'+icon('ticket')+esc(label)+'</button>';
 
     if(page==='event'&&sub){
       const i=visible.findIndex(e=>e.id===sub),e=visible[i];
@@ -115,11 +118,11 @@ function StudioPageKit(){
       const targets=e.products.map(id=>P.find(p=>p.id===id)).filter(Boolean);
       const how=lines(e.howto),caution=lines(e.caution);
       const first=targets[0];
-      const sxCtx={esc,preview:ctx.inPreview,src:x=>x,cta:label=>'<a class="btn" href="'+(first?'#p/'+esc(first.id):'#products')+'">'+esc(label)+'</a>'};
+      const sxCtx=ctx.sxCtx||{esc,preview:ctx.inPreview,src:x=>x,cta:label=>'<a class="btn" href="'+(first?'#p/'+esc(first.id):'#products')+'">'+esc(label)+'</a>'};
       const body=ctx.kit?e.sections.map((s,n)=>ctx.kit.render(s,sxCtx,n)).filter(Boolean).join(''):'';
       const prev=visible[i-1],next=visible[i+1];
       return {title:e.title||'이벤트',html:'<article class="pg pg-event-detail" aria-labelledby="pg-ev-title">'+
-        '<a class="pg-back" href="#pg/event">'+icon('left')+'이벤트 목록</a>'+
+        '<a class="pg-back" href="'+esc(link('event'))+'">'+icon('left')+'이벤트 목록</a>'+
         '<header class="pg-ev-head"><div class="pg-badges">'+badge(e)+'</div><h1 id="pg-ev-title">'+esc(e.title||'제목 없는 이벤트')+'</h1>'+
         '<dl class="pg-facts"><div><dt>기간</dt><dd>'+period(e)+'</dd></div>'+(e.target?'<div><dt>대상</dt><dd>'+esc(e.target)+'</dd></div>':'')+'</dl>'+
         (e.summary?'<p class="pg-lede">'+esc(e.summary)+'</p>':'')+'</header>'+
@@ -128,10 +131,11 @@ function StudioPageKit(){
           (e.coupon&&st!=='end'?couponBtn(e.coupon,'ev-'+e.id):'')+'</section>':need('혜택 내용과 쿠폰 버튼 문구'))+
         (body?'<div class="pg-sx">'+body+'</div>':need('이벤트 본문 섹션 (페이지 탭에서 섹션 추가)'))+
         (how.length?'<section class="pg-how" aria-labelledby="pg-ev-how"><h2 id="pg-ev-how">참여 방법</h2><ol>'+how.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol></section>':'')+
-        (targets.length?'<section class="pg-targets" aria-labelledby="pg-ev-items"><h2 id="pg-ev-items">대상 상품</h2><div class="grid g3">'+targets.map(p=>ctx.card(p)).join('')+'</div></section>':'')+
+        (targets.length?'<section class="pg-targets" aria-labelledby="pg-ev-items"><h2 id="pg-ev-items">대상 상품</h2>'+(st?'<!-- Cafe24: put a product display module here for these products -->'+
+          '<ul class="pg-names">'+targets.map(p=>'<li>'+esc(p.name)+'</li>').join('')+'</ul>':'<div class="grid g3">'+targets.map(p=>ctx.card(p)).join('')+'</div>')+'</section>':'')+
         (caution.length?'<section class="pg-caution" aria-labelledby="pg-ev-caution"><h2 id="pg-ev-caution">유의사항</h2><ul>'+caution.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></section>':need('유의사항 (기간, 중복 사용, 지급 시점, 조기 종료 조건)'))+
-        '<nav class="pg-pn" aria-label="다른 이벤트">'+(prev?'<a href="#pg/event/'+esc(prev.id)+'"><small>이전 이벤트</small>'+esc(prev.title||'제목 없음')+'</a>':'<span></span>')+
-        '<a class="pg-pn-list" href="#pg/event">목록</a>'+(next?'<a href="#pg/event/'+esc(next.id)+'" class="is-next"><small>다음 이벤트</small>'+esc(next.title||'제목 없음')+'</a>':'<span></span>')+'</nav></article>'};
+        (st?'':'<nav class="pg-pn" aria-label="다른 이벤트">'+(prev?'<a href="#pg/event/'+esc(prev.id)+'"><small>이전 이벤트</small>'+esc(prev.title||'제목 없음')+'</a>':'<span></span>')+
+        '<a class="pg-pn-list" href="#pg/event">목록</a>'+(next?'<a href="#pg/event/'+esc(next.id)+'" class="is-next"><small>다음 이벤트</small>'+esc(next.title||'제목 없음')+'</a>':'<span></span>')+'</nav>')+'</article>'};
     }
     if(page==='event'){
       const live=visible.filter(e=>status(e,today)!=='end'),done=visible.filter(e=>status(e,today)==='end');
@@ -139,6 +143,8 @@ function StudioPageKit(){
         (list.length?'<ul class="pg-evs">'+list.map(eventCard).join('')+'</ul>':
           id==='live'?empty('calendar','지금 진행 중인 이벤트가 없습니다','새 이벤트가 열리면 이곳과 공지사항에 알려 드립니다.','<a class="btn" href="#products">상품 둘러보기</a>'+(done.length?'<button type="button" class="btn ghost" data-pg-tabgo="end">종료된 이벤트 보기</button>':'')):
           empty('calendar','종료된 이벤트가 없습니다',''))+'</div>';
+      if(st)return {title:'이벤트',html:'<div class="pg pg-events">'+head('이벤트',def.desc)+(live.length?'<ul class="pg-evs">'+live.map(eventCard).join('')+'</ul>':
+        empty('calendar','지금 진행 중인 이벤트가 없습니다','새 이벤트가 열리면 이곳과 공지사항에 알려 드립니다.'))+'</div>'};
       return {title:'이벤트',html:'<div class="pg pg-events">'+head('이벤트',def.desc)+(visible.length?'':need('이벤트 (페이지 탭 → 이벤트에서 추가)'))+
         '<div class="pg-tabs" role="tablist" aria-label="이벤트 상태"><button type="button" role="tab" id="pg-tabbtn-live" aria-controls="pg-tab-live" aria-selected="true">진행 중 <span>'+live.length+'</span></button>'+
         '<button type="button" role="tab" id="pg-tabbtn-end" aria-controls="pg-tab-end" aria-selected="false" tabindex="-1">종료 <span>'+done.length+'</span></button></div>'+
@@ -152,7 +158,7 @@ function StudioPageKit(){
         '<section aria-labelledby="pg-b-coupon"><h2 id="pg-b-coupon">쿠폰</h2>'+(b.coupons.length?'<ul class="pg-coupons">'+b.coupons.map((cp,i)=>
           '<li><div class="pg-cp-amt">'+esc(cp.amount||'할인')+'</div><div class="pg-cp-body"><h3>'+esc(cp.name||'쿠폰')+'</h3>'+(cp.cond?'<p>'+esc(cp.cond)+'</p>':'')+'</div>'+couponBtn('받기','b-'+i)+'</li>').join('')+'</ul>':need('쿠폰 이름, 할인, 사용 조건 (카페24 쿠폰 설정과 같게)'))+'</section>'+
         '<section aria-labelledby="pg-b-point"><h2 id="pg-b-point">적립금</h2>'+(b.points?'<div class="pg-note">'+para(b.points)+'</div>':need('적립 비율, 사용 조건, 소멸 기간'))+'</section>'+
-        (live.length?'<section aria-labelledby="pg-b-ev"><div class="pg-sec-head"><h2 id="pg-b-ev">진행 중인 이벤트</h2><a class="more" href="#pg/event">전체 보기</a></div><ul class="pg-evs">'+live.map(eventCard).join('')+'</ul></section>':'')+'</div>'};
+        (live.length?'<section aria-labelledby="pg-b-ev"><div class="pg-sec-head"><h2 id="pg-b-ev">진행 중인 이벤트</h2><a class="more" href="'+esc(link('event'))+'">전체 보기</a></div><ul class="pg-evs">'+live.map(eventCard).join('')+'</ul></section>':'')+'</div>'};
     }
     if(page==='review'){
       const r=data.review,policy=r.policy?'<details class="pg-policy"><summary>'+icon('help')+'리뷰 수집·처리 기준</summary><div>'+para(r.policy)+'</div></details>':need('리뷰 수집·처리 기준 (어떤 후기를 어떻게 모으고 보여 주는지)');
@@ -197,14 +203,14 @@ function StudioPageKit(){
         need('공지 (페이지 탭 → 공지사항에서 추가)')+empty('bell','등록된 공지가 없습니다','',''))+'</div>'};
     }
     const faqList=data.faqs.filter(x=>x.q);
-    const faqItem=x=>'<li data-pg-item data-pg-cat="'+esc(x.cat)+'" data-pg-text="'+esc((x.q+' '+x.a).toLowerCase())+'"><details class="pg-qa"><summary><span class="pg-q" aria-hidden="true">Q</span><span><small>'+esc(x.cat)+'</small>'+esc(x.q)+'</span>'+icon('down','pg-chev')+'</summary>'+
+    const faqItem=x=>(st?'<li>':'<li data-pg-item data-pg-cat="'+esc(x.cat)+'" data-pg-text="'+esc((x.q+' '+x.a).toLowerCase())+'">')+'<details class="pg-qa"><summary><span class="pg-q" aria-hidden="true">Q</span><span><small>'+esc(x.cat)+'</small>'+esc(x.q)+'</span>'+icon('down','pg-chev')+'</summary>'+
       '<div class="pg-a">'+(x.a?para(x.a):need('답변'))+'</div></details></li>';
     if(page==='faq'){
       const cats=FAQ_CATS.filter(c=>faqList.some(x=>x.cat===c));
-      return {title:'자주 묻는 질문',html:'<div class="pg pg-faq">'+head('자주 묻는 질문',def.desc)+(faqList.length?searchBar('faq','질문 검색','예) 배송, 반품, 적립금')+
-        '<div class="pg-chips" role="group" aria-label="질문 분류"><button type="button" aria-pressed="true" data-pg-chip="">전체</button>'+cats.map(c=>'<button type="button" aria-pressed="false" data-pg-chip="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'+
-        '<ul class="pg-qas" data-pg-list>'+faqList.map(faqItem).join('')+'</ul><p class="pg-none" data-pg-none hidden>찾는 질문이 없습니다.</p>':need('자주 묻는 질문 (페이지 탭 → FAQ, "자주 쓰는 질문 넣기")'))+
-        (data.on.inquiry?'<aside class="pg-more-help"><div><h2>원하는 답을 찾지 못하셨나요?</h2><p>1:1 문의를 남기면 운영 시간에 답변드립니다.</p></div><a class="btn" href="#pg/inquiry">1:1 문의하기</a></aside>':'')+'</div>'};
+      return {title:'자주 묻는 질문',html:'<div class="pg pg-faq">'+head('자주 묻는 질문',def.desc)+(faqList.length?(st?'':searchBar('faq','질문 검색','예) 배송, 반품, 적립금')+
+        '<div class="pg-chips" role="group" aria-label="질문 분류"><button type="button" aria-pressed="true" data-pg-chip="">전체</button>'+cats.map(c=>'<button type="button" aria-pressed="false" data-pg-chip="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>')+
+        '<ul class="pg-qas"'+(st?'':' data-pg-list')+'>'+faqList.map(faqItem).join('')+'</ul>'+(st?'':'<p class="pg-none" data-pg-none hidden>찾는 질문이 없습니다.</p>'):need('자주 묻는 질문 (페이지 탭 → FAQ, "자주 쓰는 질문 넣기")'))+
+        (data.on.inquiry?'<aside class="pg-more-help"><div><h2>원하는 답을 찾지 못하셨나요?</h2><p>1:1 문의를 남기면 운영 시간에 답변드립니다.</p></div><a class="btn" href="'+esc(link('inquiry'))+'">1:1 문의하기</a></aside>':'')+'</div>'};
     }
     if(page==='cs'){
       const cs=data.cs,phone=cs.phone||ctx.phone,hours=cs.hours||ctx.hours;
@@ -215,10 +221,10 @@ function StudioPageKit(){
         (hours?'<p class="pg-cs-hours">'+esc(hours).replace(/\n/g,'<br>')+'</p>':need('운영 시간과 점심시간, 휴무일'))+'</div>'+
         '<ul class="pg-cs-ways">'+(cs.kakao?'<li><a href="'+esc(cs.kakao)+'" target="_blank" rel="noopener">'+icon('chat')+'카카오톡 상담</a></li>':'')+
         (cs.email?'<li><a href="mailto:'+esc(cs.email)+'">'+icon('mail')+esc(cs.email)+'</a></li>':'')+(cs.chat?'<li><p>'+icon('chat')+esc(cs.chat)+'</p></li>':'')+'</ul></section>'+
-        (links.length?'<nav class="pg-cs-links" aria-label="도움말 바로가기">'+links.map(([id,ic,name])=>'<a href="#pg/'+id+'">'+icon(ic)+'<span>'+esc(name)+'</span></a>').join('')+
-          '<button type="button" data-pg-ship>'+icon('truck')+'<span>배송 · 교환 안내</span></button></nav>':'')+
-        (faqList.length&&data.on.faq?'<section aria-labelledby="pg-cs-faq"><div class="pg-sec-head"><h2 id="pg-cs-faq">자주 찾는 질문</h2><a class="more" href="#pg/faq">전체 보기</a></div><ul class="pg-qas">'+faqList.slice(0,5).map(faqItem).join('')+'</ul></section>':'')+
-        (notices.length&&data.on.notice?'<section aria-labelledby="pg-cs-nt"><div class="pg-sec-head"><h2 id="pg-cs-nt">최근 공지</h2><a class="more" href="#pg/notice">전체 보기</a></div><ul class="pg-rows">'+notices.map(x=>
+        (links.length?'<nav class="pg-cs-links" aria-label="도움말 바로가기">'+links.map(([id,ic,name])=>'<a href="'+esc(link(id))+'">'+icon(ic)+'<span>'+esc(name)+'</span></a>').join('')+
+          (st?'':'<button type="button" data-pg-ship>'+icon('truck')+'<span>배송 · 교환 안내</span></button>')+'</nav>':'')+
+        (faqList.length&&data.on.faq?'<section aria-labelledby="pg-cs-faq"><div class="pg-sec-head"><h2 id="pg-cs-faq">자주 찾는 질문</h2><a class="more" href="'+esc(link('faq'))+'">전체 보기</a></div><ul class="pg-qas">'+faqList.slice(0,5).map(faqItem).join('')+'</ul></section>':'')+
+        (notices.length&&data.on.notice&&!st?'<section aria-labelledby="pg-cs-nt"><div class="pg-sec-head"><h2 id="pg-cs-nt">최근 공지</h2><a class="more" href="#pg/notice">전체 보기</a></div><ul class="pg-rows">'+notices.map(x=>
           '<li><a href="#pg/notice/'+esc(x.id)+'"><span class="pg-row-title">'+esc(x.title)+'</span><span class="pg-meta">'+dot(x.date)+'</span></a></li>').join('')+'</ul></section>':'')+'</div>'};
     }
     if(page==='inquiry'||page==='qna'){
@@ -381,6 +387,8 @@ function StudioPageKit(){
 .pg-how li{counter-increment:how;display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;padding:14px 16px;border:1px solid var(--line);border-radius:var(--rMd);background:var(--surface)}
 .pg-how li::before{content:counter(how);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--onAccent);font-weight:700;font-size:.875rem}
 .pg-targets .grid{margin-top:16px}
+.pg-names{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pg-names li{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
 .pg-caution{padding-top:20px;border-top:1px solid var(--line)}
 .pg-caution h2{font-size:1rem}
 .pg-caution ul{margin:12px 0 0;padding-left:1.1em;display:grid;gap:6px;color:var(--muted);font-size:.875rem}

@@ -11,7 +11,11 @@ function renderCafe24(project){
     '<p>상품마다 상세 섹션을 상세 템플릿('+esc(api.detailTemplates.find(t=>t.id===project.detailTemplate).name)+') 구성으로 HTML 파일과 사진으로 저장하고, 모든 상품이 함께 쓰는 공통 CSS(detail/common.css)와 적용 안내(README)를 넣습니다. 공통 CSS는 스킨에 한 번 등록하고, 상품마다 HTML을 상세 설명의 HTML 입력에 붙여 넣습니다.</p>'+
     '<p class="hint">구매 버튼, 옵션, 가격은 카페24 상품 정보를 그대로 씁니다. 상품 정보 고시는 카페24의 상품정보제공고시 입력란에, 배송·교환 안내는 공통 정보에 넣으세요. 스타일은 태그 안에 넣어 편집기가 style 블록을 지워도 유지됩니다.</p>'+
     '<button type="button" class="button" id="export-cafe-detail">상품 상세 ZIP 다운로드</button>'+
-    '<p id="cafe-detail-status" role="status"></p></section>';
+    '<p id="cafe-detail-status" role="status"></p></section>'+
+    '<section class="cafe-panel" aria-labelledby="cafe-pages-title"><h3 id="cafe-pages-title">카페24 공용 페이지</h3>'+
+    '<p>이벤트, 혜택 모음, 자주 묻는 질문, 고객센터 화면의 HTML과 공통 CSS, 게시판에 올릴 공지·FAQ 글, 페이지별 적용 안내를 ZIP으로 저장합니다. 스킨 코드는 바꾸지 않습니다.</p>'+
+    '<button type="button" class="button" id="export-cafe-pages">공용 페이지 ZIP 다운로드</button>'+
+    '<p id="cafe-pages-status" role="status"></p></section>';
 }
 
 // ZIP with stored entries, UTF-8 paths and per-file CRC32. No network or runtime dependencies.
@@ -254,6 +258,143 @@ ${pages.map(([slug,name,count,missing])=>'- detail/'+slug+'.html · '+name+' · 
 `;
   return [['README.txt','\ufeff'+guide],['detail/common.css',detailCommonCss(p)],...docs,...files];
 }
+// Shared store pages (events, benefits, FAQ, customer center) for Cafe24, following the delivery rule:
+// one common CSS registered once plus a per-page guide. Board pages (notices, reviews, inquiries) stay on
+// Cafe24 boards, so they ship as text to post there rather than as HTML.
+function pagesCommonCss(p){
+  const t=api.tokens(p);
+  const vars=['page','surface','wash','ink','muted','line','accent','onAccent','focus','danger','success','heading','headingWeight','body','rSm','rMd','rLg','rBtn']
+    .map(k=>'--'+k+':'+t[k]+';').join('')+'--titleScale:'+t.titleScale+';';
+  return '/* Storefront Studio · 공용 페이지 공통 CSS · '+p.brand.replace(/[<>*]/g,'')+'\n   스킨에 한 번만 등록합니다. 규칙은 .sf-page 안쪽에만 적용됩니다. */\n'+
+    '.sf-page{'+vars+'max-width:1080px;margin:0 auto;padding:8px 16px 64px;color:var(--ink);background:var(--page);font:16px/1.7 var(--body);text-align:left;word-break:keep-all;overflow-wrap:anywhere}\n'+
+    '.sf-page *,.sf-page *::before,.sf-page *::after{box-sizing:border-box}\n.sf-page a{color:inherit;text-decoration:none}\n.sf-page img{display:block;max-width:100%}\n'+
+    '.sf-page .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}\n.sf-page .more{color:var(--muted);text-decoration:underline;text-underline-offset:3px}\n'+
+    '.sf-page .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;border:1px solid var(--accent);border-radius:var(--rBtn);background:var(--accent);color:var(--onAccent);font-weight:650;text-decoration:none}\n'+
+    '.sf-page .btn:focus-visible,.sf-page a:focus-visible,.sf-page summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}\n'+
+    scopeCss(api.pages.css,'.sf-page')+'\n'+scopeCss(api.sections.css,'.sf-page');
+}
+function cafePageFiles(project){
+  const p=api.normalize(project),kit=api.pages,data=p.pages;
+  const root='web/upload/studio-'+(p.id||'home').slice(0,36)+'/pages/';
+  const files=[],docs=[],checks=[];
+  const safe=s=>esc(s).replaceAll('{','&#123;').replaceAll('}','&#125;');
+  const now=new Date(),day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const seen=new Map();
+  const src=data=>{
+    if(seen.has(data))return seen.get(data);
+    const ext=data.slice(5,data.indexOf(';')).split('/')[1].replace('jpeg','jpg');
+    const file=root+'page-'+(seen.size+1)+'.'+ext;
+    files.push([file,Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0))]);
+    seen.set(data,'/'+file);return '/'+file;
+  };
+  const href=r=>{
+    if(r==='event')return '/studio/event-list.html';
+    if(r.startsWith('event/'))return '/studio/event-'+r.slice(6)+'.html';
+    if(['benefit','faq','cs'].includes(r))return '/studio/'+r+'.html';
+    return '#replace-'+r.replace(/[^a-z0-9-]/gi,'-');
+  };
+  const ctx={esc:safe,need:()=>'',inPreview:false,static:true,today:day,href,kit:api.sections,data,brand:p.brand,products:p.products,phone:p.phone,hours:p.hours,
+    image:(value,alt)=>value?'<img src="'+src(value)+'" alt="'+safe(alt)+'" loading="lazy">':'',
+    sxCtx:{esc:safe,preview:false,src,cta:label=>'<a class="btn" href="#replace-products">'+safe(label)+'</a>'}};
+  const page=(file,route,label)=>{
+    const out=kit.render(route,ctx);
+    if(!out)return;
+    docs.push(['pages/'+file,'<!-- Storefront Studio · '+safe(label)+' -->\n<!-- 공통 CSS(pages/common.css)를 스킨에 먼저 등록해야 모양이 나옵니다. -->\n<div class="sf-page">\n'+out.html+'\n</div>\n']);
+    return file;
+  };
+  const events=data.events.filter(e=>e.title&&kit.status(e,day)!=='end');
+  const made=[];
+  if(data.on.event&&events.length){
+    made.push(['event-list.html','/studio/event-list.html','이벤트 목록',page('event-list.html','event','이벤트 목록')]);
+    for(const e of events){
+      made.push(['event-'+e.id+'.html','/studio/event-'+e.id+'.html','이벤트 · '+e.title,page('event-'+e.id+'.html','event/'+e.id,e.title)]);
+      const miss=[!e.image&&'배너 사진',!e.benefit&&'혜택',!e.caution&&'유의사항',!e.end&&'종료일',...e.sections.map((s,i)=>api.sections.missing(s).length?'본문 '+(i+1)+'번 섹션':'')].filter(Boolean);
+      if(miss.length)checks.push('이벤트 "'+e.title+'": '+miss.join(', '));
+    }
+  }
+  if(data.on.benefit){
+    made.push(['benefit.html','/studio/benefit.html','혜택 모음',page('benefit.html','benefit','혜택 모음')]);
+    if(!data.benefits.tiers.length)checks.push('혜택 모음: 회원 등급');
+    if(!data.benefits.points)checks.push('혜택 모음: 적립금 안내');
+  }
+  const faqs=data.faqs.filter(f=>f.q);
+  if(data.on.faq&&faqs.length){
+    made.push(['faq.html','/studio/faq.html','자주 묻는 질문',page('faq.html','faq','자주 묻는 질문')]);
+    const blank=faqs.filter(f=>!f.a).length;
+    if(blank)checks.push('자주 묻는 질문: 답변이 빈 질문 '+blank+'개');
+  }
+  if(data.on.cs){
+    made.push(['cs.html','/studio/cs.html','고객센터',page('cs.html','cs','고객센터')]);
+    if(!(data.cs.phone||p.phone))checks.push('고객센터: 대표 전화');
+    if(!(data.cs.hours||p.hours))checks.push('고객센터: 운영 시간');
+  }
+  const text=[];
+  const notices=data.notices.filter(n=>n.title);
+  if(data.on.notice&&notices.length)text.push(['boards/notices.txt','공지사항 게시판에 올릴 글\n게시판 > 게시판 관리 > 공지사항 "글쓰기"로 올립니다. "공지" 표시가 있는 글은 공지글로 지정합니다.\n\n'+
+    notices.map((n,i)=>'['+(i+1)+']'+(n.pinned?' (공지)':'')+' '+n.title+'\n게시일: '+(n.date||'-')+'\n\n'+(n.body||'(본문 없음)')).join('\n\n----------------\n\n')]);
+  if(faqs.length)text.push(['boards/faq.txt','자주 묻는 질문 (게시판으로 운영할 때)\n\n'+faqs.map((f,i)=>'['+(i+1)+'] '+f.cat+'\nQ. '+f.q+'\nA. '+(f.a||'(답변 필요)')).join('\n\n')]);
+  const confirmed=data.review.items.filter(x=>x.text&&x.real).length,unconfirmed=data.review.items.filter(x=>x.text&&!x.real).length;
+  if(data.on.review)text.push(['boards/review.txt','리뷰 운영 안내\n\n'+(data.review.app?'리뷰 앱: '+kit.REVIEW_APPS[data.review.appName]+'. 후기 목록과 작성은 리뷰 앱 관리자에서 설치·연결합니다.\n':
+    '리뷰 앱을 쓰지 않습니다. 후기는 카페24 기본 게시판의 상품 사용후기로 받습니다.\n대시보드에 옮겨 적은 후기 중 확인된 '+confirmed+'개는 고객이 직접 남긴 글로 게시판에 있어야 합니다. 후기를 대신 써서 올리지 않습니다.'+(unconfirmed?'\n확인되지 않은 후기 '+unconfirmed+'개는 내보내지 않았습니다.':'')+'\n')+
+    '\n리뷰 수집·처리 기준 (후기 게시판 상단 안내나 이용안내에 게시)\n\n'+(data.review.policy||'(작성 필요)')]);
+  if(data.on.inquiry||data.on.qna)text.push(['boards/inquiry.txt','1:1 문의 · 상품 Q&A\n\n카페24 기본 게시판으로 받습니다. 게시판 > 게시판 관리에서 사용 여부와 비밀글 설정을 확인합니다.\n문의 분류(말머리로 쓸 값): '+data.inquiryCats]);
+  if(!data.review.policy&&data.on.review)checks.push('리뷰: 수집·처리 기준');
+  const placeholders=[...new Set(docs.map(([,h])=>h.match(/#replace-[a-z0-9-]+/gi)||[]).flat())];
+  const couponName=k=>{
+    const m=/^coupon-ev-(.+)$/.exec(k),b=/^coupon-b-(\d+)$/.exec(k);
+    if(m){const e=data.events.find(x=>x.id===m[1]);return '쿠폰 다운로드 주소 · 이벤트 "'+(e?e.title:m[1])+'"';}
+    if(b){const c=data.benefits.coupons[+b[1]];return '쿠폰 다운로드 주소 · 혜택 모음 "'+(c?c.name:b[1])+'"';}
+    return '';
+  };
+  const replaceName=k=>couponName(k)||({notice:'공지사항 게시판 주소',inquiry:'1:1 문의 게시판 주소',qna:'상품 Q&A 게시판 주소',products:'대상 상품 목록(분류나 기획전 진열) 주소'})[k]||k;
+  const guide=`카페24 공용 페이지 적용 안내
+${p.brand}
+
+이 ZIP은 "페이지별 적용 안내 + 공통 CSS" 방식입니다. 스킨 코드를 바꾸지 않습니다.
+메뉴 이름은 2026-12 카페24 고객센터 안내를 기준으로 적었습니다. 관리자 버전에 따라 이름이 다르면 관리자 메뉴 검색을 쓰세요.
+
+1. 공통 CSS 등록 (한 번만)
+   디자인 관리 → 스마트디자인 → 편집용으로 복사한 스킨의 "디자인 편집" 창에서 스킨의 공통 CSS 파일을 엽니다.
+   pages/common.css 내용을 파일 맨 아래에 붙여 넣고 저장합니다. PC와 모바일 스킨을 따로 쓰면 두 스킨에 모두 넣습니다.
+   규칙이 .sf-page 안쪽에만 적용되어 기존 화면은 바뀌지 않습니다. 상품 상세 ZIP의 detail/common.css와 함께 써도 서로 겹치지 않습니다.
+2. 사진 올리기
+   ${files.length?root+' 안의 사진을 파일 관리(FTP 또는 웹FTP)에서 /'+root+' 경로로 올립니다.':'올릴 사진이 없습니다.'}
+3. 화면 추가 (파일마다)
+   디자인 편집 창에서 "화면 추가"로 /studio/ 폴더 아래 같은 이름의 화면을 만들고, 화면 내용 자리에 해당 pages 파일 내용을 붙여 넣습니다.
+   이름을 그대로 쓰면 페이지끼리의 링크가 맞습니다. 메뉴나 배너에서 이 주소로 연결합니다.
+   스마트디자인 Easy는 빈 화면 추가를 지원하지 않습니다. Easy를 쓰면 이벤트는 게시판(이벤트용)에 글로 올리고 HTML 내용을 본문에 붙여 넣습니다.
+${made.filter(x=>x[3]).map(([file,url,label])=>'   - pages/'+file+' → '+url+' · '+label).join('\n')||'   - 만들 화면이 없습니다. 페이지 탭에서 내용을 넣으세요.'}
+4. 바꿔 넣을 링크
+   HTML 안의 아래 자리 표시 주소를 실제 주소로 바꿉니다. 바꾸지 않으면 눌러도 이동하지 않습니다.
+${placeholders.map(x=>'   - '+x+' → '+replaceName(x.slice(9))).join('\n')||'   - 없음'}
+5. 카페24에서 실제로 설정할 것
+   - 쿠폰: 프로모션 → 쿠폰 관리 → 쿠폰 만들기. 고객이 받는 쿠폰은 발급 구분을 "고객 다운로드 발급"으로 만들고, 그 다운로드 주소를 쿠폰 버튼 링크로 씁니다.
+   - 회원 등급: 쇼핑몰 설정 → 고객 설정 → 회원 정책 설정 → 회원 등급 관리. 혜택 모음 화면의 등급 이름·조건·혜택과 같게 맞춥니다.
+   - 적립금: 적립 비율과 사용 조건을 관리자 적립금 설정에서 정하고 혜택 모음의 안내 문구와 맞춥니다. (메뉴 위치는 관리자에서 "적립금"으로 검색해 확인)
+   - 고객센터 정보: 쇼핑몰 기본 정보의 고객센터 연락처·운영 시간을 고객센터 화면과 같게 맞춥니다. (메뉴 위치는 관리자에서 "고객센터"로 검색해 확인)
+   - 공지사항·FAQ·후기·1:1 문의·상품 Q&A: 카페24 기본 게시판을 씁니다. 게시판 → 게시판 관리에서 사용 여부를 정하고 "글쓰기"로 boards 폴더의 글을 올립니다. 공지 고정은 게시판 관리의 "공지글"로 지정합니다.
+6. 확인
+   PC와 모바일에서 각 화면의 사진, 줄바꿈, 펼침형 질문, 버튼 링크를 확인합니다.
+   이벤트 기간이 끝나면 목록 화면에서 내리거나 이 ZIP을 다시 만들어 목록 파일을 바꿉니다. 종료된 이벤트는 이 ZIP에 넣지 않았습니다.
+
+게시판에 올릴 글
+${text.map(([f])=>'- '+f).join('\n')||'- 없음'}
+
+납품 전 확인
+${checks.map(x=>'- '+x).join('\n')||'- 없음'}
+`;
+  return [['README.txt','\ufeff'+guide],['pages/common.css',pagesCommonCss(p)],...docs,...text.map(([f,t])=>[f,'\ufeff'+t]),...files];
+}
+document.addEventListener('click',event=>{
+  if(event.target.id!=='export-cafe-pages')return;
+  const status=byId('cafe-pages-status'),p=active();
+  status.className='cafe-error';
+  if(!p.brand.trim()){status.textContent='브랜드 탭에 브랜드명을 입력한 후 다시 시도하세요.';return;}
+  try{
+    download(packFiles(cafePageFiles(p)),'cafe24-pages.zip','application/zip');
+    status.className='';status.textContent='ZIP을 생성했습니다. README.txt에서 화면 추가와 링크 바꾸기 순서를 확인하세요.';
+  }catch{status.textContent='ZIP 생성에 실패했습니다. 페이지 탭의 사진을 확인한 후 다시 시도하세요.';}
+});
 document.addEventListener('click',event=>{
   if(event.target.id!=='export-cafe-detail')return;
   const status=byId('cafe-detail-status'),p=active();
