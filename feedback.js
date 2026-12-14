@@ -152,8 +152,8 @@
   function renderFeedback(project){
     const list=project.feedback||[];
     const open=list.filter(x=>!x.done).length;
-    return '<h3>고객 확인</h3><p class="hint">고객에게 "고객 확인용 파일"을 보내면, 고객이 파일을 열어 화면을 짚고 의견을 남긴 뒤 의견 파일을 돌려보냅니다. 받은 파일이나 복사한 글을 여기서 불러오세요.</p>'+
-      '<div class="actions"><button type="button" class="button" id="export-review">고객 확인용 파일 다운로드</button>'+
+    return '<h3>고객 확인</h3><p class="hint">고객에게 "확인용 파일"을 보내면, 고객이 파일을 열어 화면을 짚고 의견을 남긴 뒤 의견 파일을 돌려보냅니다. 받은 파일이나 복사한 글을 여기서 불러오세요.</p>'+
+      '<div class="actions"><button type="button" class="button" id="export-review">확인용 파일 다운로드</button>'+
       '<button type="button" class="button" id="review-pick">의견 파일 불러오기</button><input type="file" id="review-file" accept=".json,application/json" hidden></div>'+
       '<details class="review-paste"><summary>복사한 글로 불러오기</summary><label class="field" for="review-text">고객이 "글로 복사"해 보낸 내용<textarea id="review-text" rows="5" maxlength="40000"></textarea></label><button type="button" class="button" id="review-read">글에서 의견 불러오기</button></details>'+
       '<p id="review-status" class="hint" role="status"></p>'+
