@@ -44,3 +44,10 @@ Openverse API(api.openverse.org)에서 라이선스를 CC0로 걸러 찾았습�
 | tech | https://cdn.stocksnap.io/img-thumbs/960w/WM2HLLDW0K.jpg | Álvaro Bernal | Headphones Audio |
 | tech | https://cdn.stocksnap.io/img-thumbs/960w/FFPJ3S8U5Y.jpg | Jarosław Puszczyński | Keyboard Computer |
 | tech | https://cdn.stocksnap.io/img-thumbs/960w/IKTONP88LJ.jpg | Markus Spiske | Plugs Sockets |
+| health | https://cdn.stocksnap.io/img-thumbs/960w/SVHF6MUWVZ.jpg | Krzysztof Puszczyński | Glass Water |
+| health | https://cdn.stocksnap.io/img-thumbs/960w/04E3HNGAKH.jpg | Jorge Garcia | Tea Hot |
+| health | https://cdn.stocksnap.io/img-thumbs/960w/SVKP65LN31.jpg | Daria Nepriakhina | Oranges Fruits |
+| health | https://cdn.stocksnap.io/img-thumbs/960w/BWSN1KKYV0.jpg | Jay Mantri | Oranges Fruits |
+| health | https://cdn.stocksnap.io/img-thumbs/960w/UASWOBMBJ0.jpg | Marina Pershina | Tea Herbaltea |
+| health | https://cdn.stocksnap.io/img-thumbs/960w/F7TE35CV6D.jpg | Andrew Pons | Oatmeal Blueberries |
+| health | https://cdn.stocksnap.io/img-thumbs/960w/KQK5TLH6E1.jpg | Krzysztof Puszczyński | Walnuts Nuts |

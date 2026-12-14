@@ -451,3 +451,9 @@ body:has(#templates[open]){overflow:hidden}
 .pg-group .field-row{align-items:start}
 .pg-sub{font-size:.9375rem;margin:24px 0 4px}
 .pg-arrivals{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px}
+
+/* Health functional food: product type and label check in the product tab */
+.hf-type{margin:16px 0;padding:12px 16px;border:1px solid var(--line);border-radius:10px}
+.hf-type legend{padding:0 6px;font-weight:700}
+.hf-left{margin:8px 0 0;padding:8px 12px;border-radius:8px;background:#fff4e5;color:#7a4500;font-size:.875rem}
+.hf-left.is-ok{background:#e8f5ec;color:#1d5b33}

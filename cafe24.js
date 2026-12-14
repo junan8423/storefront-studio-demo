@@ -187,7 +187,7 @@ function detailCommonCss(p){
     .map(k=>'--'+k+':'+t[k]+';').join('')+'--titleScale:'+t.titleScale+';';
   return '/* Storefront Studio · 상품 상세 공통 CSS · '+p.brand.replace(/[<>*]/g,'')+'\n   스킨에 한 번만 등록합니다. 상품마다 붙여 넣는 HTML은 이 파일의 클래스를 씁니다. */\n'+
     '.sf-detail{'+vars+'max-width:860px;margin:0 auto;padding:24px 16px 56px;color:var(--ink);background:var(--page);font:16px/1.7 var(--body);text-align:left;word-break:keep-all;overflow-wrap:anywhere}\n'+
-    '.sf-detail *,.sf-detail *::before,.sf-detail *::after{box-sizing:border-box}\n.sf-detail>.sx:first-child{margin-top:0}\n.sf-detail .sf-lead{margin:0 0 32px;text-align:center;font:var(--headingWeight) 24px/1.45 var(--heading)}\n'+
+    '.sf-detail *,.sf-detail *::before,.sf-detail *::after{box-sizing:border-box}\n.sf-detail>.sx:first-child{margin-top:0}\n.sf-detail .sf-review{margin:0 0 24px;color:var(--muted);font-size:14px}\n.sf-detail .sf-lead{margin:0 0 32px;text-align:center;font:var(--headingWeight) 24px/1.45 var(--heading)}\n'+
     scopeCss(kit.css,'.sf-detail');
 }
 function cafeDetailFiles(project){
@@ -225,6 +225,8 @@ function cafeDetailFiles(project){
     }
     if(product.sizeGuide)list.push({type:'text',v:'b',title:api.infoLabels.sizeGuide,text:product.sizeGuide});
     const body=list.map((s,i)=>kit.render(s,ctx,i)).filter(Boolean);
+    // Health functional food: the review line leads the description, as the ad copy below it is what was reviewed.
+    if(api.isHf(p.industry,product)&&product.reviewNo&&body.length)body.unshift('<p class="sf-review">건강기능식품 표시 · 광고 심의필 · 심의번호 '+safe(product.reviewNo)+'</p>');
     const missing=product.sections.map((s,i)=>[i,kit.missing(s)]).filter(([,m])=>m.length);
     const html='<!-- Storefront Studio product description: '+safe(product.name)+' -->\n<!-- 공통 CSS(detail/common.css)를 스킨에 먼저 등록해야 모양이 나옵니다. -->\n'+
       '<div class="sf-detail sf-'+layout+'">\n'+body.join('\n')+'\n</div>\n';
@@ -232,6 +234,27 @@ function cafeDetailFiles(project){
     docs.push(['detail/'+slug+'.html',html]);
   });
   const template=api.detailTemplates.find(x=>x.id===layout);
+  const health=api.healthCheck(p);
+  if(health.length){
+    const v=x=>x||'(비어 있음)';
+    const cs=(p.pages&&p.pages.cs&&p.pages.cs.phone)||p.phone;
+    docs.push(['detail/health-notice.txt','\ufeff'+`건강기능식품 상품 정보 고시 입력 안내 · ${p.brand}
+
+카페24 상품 수정 화면의 상품정보제공고시에서 상품군을 "건강기능식품"으로 고르고 아래 값을 칸마다 옮깁니다.
+일반식품으로 고른 상품은 상품군 "가공식품" 등 실제 유형에 맞게 고릅니다. (상품군 이름은 관리자 화면에서 확인)
+[규제 확인 필요] 값은 포장 표시와 같아야 합니다. 2026-09-15 건강기능식품 표시기준 일부개정 내용을 함께 확인하세요.
+
+`+p.products.filter(x=>x.name.trim()).map(x=>{
+      if(!api.isHf(p.industry,x))return '■ '+x.name+' · 일반식품\n  원재료와 원산지: '+v(x.origin)+'\n  소비기한: '+v(x.shelfLife)+'\n  보관 방법: '+v(x.storage)+'\n  알레르기 유발 성분: '+v(x.allergen)+'\n  제조자: '+v(x.maker)+'\n';
+      return '■ '+x.name+' · 건강기능식품'+(x.reviewNo?' · 심의번호 '+x.reviewNo:' · 심의번호 없음')+'\n'+
+        [['제품명',x.name],['제조업소의 명칭과 소재지',x.makerAddr],['소비기한 및 보관방법',[x.shelfLife,x.storage].filter(Boolean).join(' / ')],
+         ['포장단위별 내용물의 용량(중량), 수량',x.packUnit||x.volume],['원료명 및 함량',x.materials],['영양정보',x.nutrition],['기능정보',x.function],
+         ['섭취량, 섭취방법, 섭취 시 주의사항 및 부작용 발생 가능성',[x.intake,x.hfCaution].filter(Boolean).join(' / ')],
+         ['질병의 예방 및 치료를 위한 의약품이 아니라는 내용의 표현',api.hfNotDrug],['소비자 안전을 위한 주의사항',x.safety],
+         ['유전자변형건강기능식품 표시',x.gmo],['수입 건강기능식품 문구',x.imported?api.hfImported:'해당 없음 (국내 제조)'],['소비자 상담 관련 전화번호',x.csPhone||cs]]
+        .map(([k,val])=>'  '+k+': '+v(val).replace(/\n/g,' / ')).join('\n')+'\n';
+    }).join('\n')]);
+  }
   const guide=`카페24 상품 상세 설명 적용 안내
 ${p.brand} · ${template.name}
 
@@ -252,9 +275,14 @@ ${p.brand} · ${template.name}
    가격, 옵션, 구매 버튼, 상품 정보 고시, 배송·교환 안내는 이 파일에 넣지 않았습니다. 카페24 상품 정보와 공통 정보 설정을 씁니다.
    서체는 스킨 서체를 따릅니다. 스킨에 브랜드 서체가 없으면 기본 서체로 보입니다.
 
-상품별 파일
+${health.length?`건강기능식품
+   상품 정보 고시 값은 detail/health-notice.txt를 보고 카페24 상품정보제공고시에 입력합니다.
+   상세 설명(광고 문구)은 자율심의를 받은 내용과 같아야 합니다. 심의번호가 있는 상품은 상세 설명 맨 위에 심의필 문구를 넣었습니다.
+
+`:''}상품별 파일
 ${pages.map(([slug,name,count,missing])=>'- detail/'+slug+'.html · '+name+' · 섹션 '+count+'개'+(count?'':' (내용 없음)')+
-  (missing.length?'\n  납품 전 확인: '+missing.map(([i,m])=>(i+1)+'번 '+m.join(', ')).join(' / '):'')).join('\n')}
+  (missing.length?'\n  납품 전 확인: '+missing.map(([i,m])=>(i+1)+'번 '+m.join(', ')).join(' / '):'')+
+  (()=>{const h=health.find(x=>x.name===name);return h&&(h.review||h.missing.length)?'\n  법정 표시 확인: '+[h.review?'광고 심의번호 없음':'',h.missing.length?'빈 칸 '+h.missing.join(', '):''].filter(Boolean).join(' · '):'';})()).join('\n')}
 `;
   return [['README.txt','\ufeff'+guide],['detail/common.css',detailCommonCss(p)],...docs,...files];
 }

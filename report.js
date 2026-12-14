@@ -25,12 +25,13 @@ function reportData(input){
   const p=api.normalize(input),kind=api.industries[p.industry]||api.industries.other;
   const named=p.products.filter(x=>x.name.trim());
   const words=window.StudioRules?StudioRules.check(p,api.industries):[];
-  const info=named.map(x=>({name:x.name,filled:kind.info.filter(key=>x[key]).length,total:kind.info.length,missing:kind.info.filter(key=>!x[key]).map(key=>api.infoLabels[key])}));
+  const info=named.map(x=>{const keys=api.infoFor(p.industry,x);return {name:x.name+(p.industry==='health'?(x.foodType==='food'?' (일반식품)':' (건강기능식품)'):''),filled:keys.filter(key=>x[key]).length,total:keys.length,missing:keys.filter(key=>!x[key]).map(key=>api.infoLabels[key])};});
+  const health=api.healthCheck(p);
   const business=businessChecks.map(([label,,re])=>[label,re.test(p.business||'')]);
   const shipping=shippingChecks.map(([label,,re])=>[label,re.test(p.shipping||'')]);
   const images=[p.hero,p.storyImage,...named.map(x=>x.image),...named.flatMap(x=>(x.sections||[]).flatMap(s=>[s.image,s.image2,...(s.items||[]).map(i=>i.image)]))].filter(Boolean).length;
   const fonts=[...new Set([p.typeface,p.bodyFont])].map(key=>key==='custom'?'브랜드 웹폰트 (업로드)':key==='serif'?'기기 기본 명조':key==='sans'?'':api.fonts[key]?.label).filter(Boolean);
-  return {p,kind,named,words,info,business,shipping,images,fonts,needs:contentNeeds(p),
+  return {p,kind,named,words,info,health,business,shipping,images,fonts,needs:contentNeeds(p),
     template:api.templates.find(t=>t.id===p.template),detail:api.detailTemplates.find(t=>t.id===p.detailTemplate)};
 }
 function reportHtml(input,audit){
@@ -72,7 +73,9 @@ function reportHtml(input,audit){
     '<section><h2>5. 필수 표기</h2><p class="hint">사업자 정보는 전자상거래법 제10조, 배송·교환 안내는 같은 법 제13조의 표시 항목을 기준으로 입력 내용에서 찾았습니다. 자동으로 찾은 결과이니 실제 쇼핑몰 화면에서 다시 확인하세요.</p>'+
     rows([...d.business.map(([k,ok])=>'<tr><td>사업자 정보</td><th scope="row">'+k+'</th><td>'+mark(ok)+'</td></tr>'),...d.shipping.map(([k,ok])=>'<tr><td>배송·교환</td><th scope="row">'+k+'</th><td>'+mark(ok)+'</td></tr>'),
       '<tr><td>개인정보</td><th scope="row">개인정보처리방침 링크</th><td><span class="manual">직접 확인</span></td></tr>','<tr><td>약관</td><th scope="row">이용약관 링크</th><td><span class="manual">직접 확인</span></td></tr>'],['구분','항목','결과'])+'</section>'+
-    '<section><h2>6. 상품 정보 고시</h2><p class="hint">'+esc(d.kind.label)+' 업종 항목: '+esc(d.kind.info.map(k=>api.infoLabels[k]).join(', '))+'.</p>'+
+    '<section><h2>6. 상품 정보 고시</h2><p class="hint">'+esc(d.kind.label)+' 업종 항목: '+esc(d.kind.info.map(k=>api.infoLabels[k]).join(', '))+'.'+
+      (d.health.length?' 건강기능식품은 표시·광고 심의번호와 "질병의 예방 및 치료를 위한 의약품이 아님" 문구(자동 표시)를 함께 봅니다. 일반식품으로 고른 상품은 식품 항목을 씁니다.':'')+'</p>'+
+      (d.health.some(x=>x.review)?'<p class="hint"><strong>광고 심의번호 없음:</strong> '+esc(d.health.filter(x=>x.review).map(x=>x.name).join(', '))+'. 법정 표시 사항만 그대로 쓰는 경우를 빼면 상세 문구는 자율심의 대상입니다(식품표시광고법 제10조). <span class="box">확인</span></p>':'')+
     (d.info.length?rows(d.info.map(x=>'<tr><th scope="row">'+esc(x.name)+'</th><td>'+x.filled+' / '+x.total+'</td><td>'+(x.missing.length?esc(x.missing.join(', ')):'<span class="ok">완료</span>')+'</td></tr>'),['상품','입력','빠진 항목']):'<p>등록된 상품이 없습니다.</p>')+'</section>'+
     '<section><h2>7. 사진과 서체</h2>'+rows(['<tr><th scope="row">사진</th><td>등록 '+d.images+'장</td><td>출처와 사용 권한(촬영 계약, 구매 라이선스, 고객 제공 여부)을 확인하세요. <span class="box">확인</span></td></tr>',
       '<tr><th scope="row">서체</th><td>'+esc(d.fonts.join(', ')||'기기 기본 서체')+'</td><td>'+(d.fonts.includes('브랜드 웹폰트 (업로드)')?'업로드한 브랜드 웹폰트는 웹 배포 허용 범위를 확인하세요. <span class="box">확인</span>':'제공 서체: '+esc(reportText.fonts))+'</td></tr>'],['구분','내용','확인'])+'</section>'+

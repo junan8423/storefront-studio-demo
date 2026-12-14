@@ -212,8 +212,11 @@ function contentNeeds(project){
   if(named.some(x=>!x.image))needs.push('상품 이미지 ('+named.filter(x=>!x.image).map(x=>x.name).slice(0,3).join(', ')+')');
   if(['editorial','lookbook','launch'].includes(project.template)&&!project.story)needs.push('브랜드 이야기');
   const kind=api.industries[project.industry]||api.industries.other;
-  const missingInfo=named.filter(x=>kind.info.some(key=>!x[key]));
-  if(missingInfo.length)needs.push('상품 정보 고시 '+missingInfo.length+'개 상품 ('+kind.info.filter(key=>missingInfo.some(x=>!x[key])).map(key=>api.infoLabels[key]).slice(0,4).join(', ')+')');
+  const keysOf=x=>api.infoFor(project.industry,x).filter(key=>key!=='reviewNo'&&key!=='csPhone');
+  const missingInfo=named.filter(x=>keysOf(x).some(key=>!x[key]));
+  if(missingInfo.length)needs.push('상품 정보 고시 '+missingInfo.length+'개 상품 ('+[...new Set(missingInfo.flatMap(x=>keysOf(x).filter(key=>!x[key])))].map(key=>api.infoLabels[key]).slice(0,4).join(', ')+')');
+  const noReview=api.healthCheck(project).filter(x=>x.review);
+  if(noReview.length)needs.push('건강기능식품 광고 심의번호 '+noReview.length+'개 상품 ('+noReview.map(x=>x.name).slice(0,3).join(', ')+')');
   return needs;
 }
 function findings(project){
