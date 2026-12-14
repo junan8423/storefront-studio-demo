@@ -7,6 +7,8 @@
   const pageKit=pageKitSource?pageKitSource():null;
   const shopKitSource=typeof root.StudioShopKit==='function'?root.StudioShopKit:typeof require==='function'?require('./shop.js'):null;
   const shopKit=shopKitSource?shopKitSource():null;
+  const memberKitSource=typeof root.StudioMemberKit==='function'?root.StudioMemberKit:typeof require==='function'?require('./member.js'):null;
+  const memberKit=memberKitSource?memberKitSource():null;
   // Colour roles: page (bg), surface, wash (surface-muted), ink (text), muted, line (border), accent (primary).
   // Derived in tokens(): onAccent, accentHover, focus, danger, success.
   const palettes = {
@@ -279,6 +281,19 @@
     // Wishlist, recently viewed and recent search words stay on this device (demo); Cafe24 keeps them per member.
     const listOf=(name,max)=>{try{const v=JSON.parse(store.get(name)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,max):[];}catch{return [];}};
     let wish=listOf('-wish',60).filter(id=>find(id)),recent=listOf('-recent',20).filter(id=>find(id)),shopQuery='';
+    // Member demo state: login flag, profile (never a password), placed orders, received coupons and the order being written.
+    // The studio preview decides the login state itself so it survives re-renders while editing.
+    const json=(name,fallback)=>{try{const v=JSON.parse(store.get(name)||'null');return v==null?fallback:v;}catch{return fallback;}};
+    let auth=inPreview?config.previewAuth===true:store.get('-auth')==='1';
+    let profile=json('-profile',{});if(!profile||typeof profile!=='object'||Array.isArray(profile))profile={};
+    if(!Array.isArray(profile.addrs))profile.addrs=[];
+    let placed=json('-orders',[]);if(!Array.isArray(placed))placed=[];
+    placed=placed.filter(o=>o&&typeof o==='object'&&typeof o.id==='string'&&Array.isArray(o.lines)&&o.sums);
+    let couponsTaken=json('-cps',[]);if(!Array.isArray(couponsTaken))couponsTaken=[];
+    let pending=json('-co',[]);if(!Array.isArray(pending))pending=[];
+    pending=pending.filter(x=>Array.isArray(x)&&productOf(x[0])&&Number.isInteger(x[1]));
+    let guestView='',guestCheckout=false;
+    const exState={};
     const unpicked=new Set();
     promoHidden=store.get('-promo')===new Date().toDateString();
     couponTaken=store.get('-coupon')==='1';
@@ -672,6 +687,8 @@
     }
     const pageKit=typeof StudioPageKit==='function'?StudioPageKit():null;
     const shopKit=typeof StudioShopKit==='function'?StudioShopKit():null;
+    const memberKit=typeof StudioMemberKit==='function'?StudioMemberKit():null;
+    const lineUnit=(key,mode)=>{const p=productOf(key);return mode==='sub'?Math.round(p.price*(100-config.subscribeDiscount)/100):p.price;};
     const current=()=>(inPreview?previewRoute:location.hash).slice(1);
     const onCart=()=>current()==='pg/cart';
     const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
@@ -680,7 +697,9 @@
       if(!pageKit||!config.pages||!config.pages.on)return null;
       return pageKit.render(route,{esc,need,inPreview,today,image,card,kit,data:config.pages,brand:config.brand,products:items,phone:config.phone,hours:config.hours})||
         (shopKit?shopKit.render(route,{esc,need,inPreview,today,image,card,price,won,data:config.pages,products:items,wish,recent,query:shopQuery,
-          cart:Object.entries(cart),picked:Object.keys(cart).filter(k=>!unpicked.has(k)),productOf,optionText}):null);
+          cart:Object.entries(cart),picked:Object.keys(cart).filter(k=>!unpicked.has(k)),productOf,optionText}):null)||
+        (memberKit?memberKit.render(route,{esc,need,inPreview,today,image,won,data:config.pages,products:items,productOf,optionText,unit:lineUnit,auth,profile,orders:placed,exState,
+          guestView,pending,coupons:couponsTaken,wishCount:wish.length}):null);
     }
     // Re-renders the current page in place (cart and wishlist edits) and puts focus back where it was.
     function rerender(selector){
@@ -700,6 +719,54 @@
       else d.querySelectorAll('[data-action="wish"][data-id="'+sel(id)+'"]').forEach(b=>b.setAttribute('aria-pressed',String(!had)));
       say(had?'관심상품에서 뺐습니다. '+p.name:'관심상품에 담았습니다. '+p.name);
     }
+    const saveMember=()=>{store.set('-profile',JSON.stringify(profile));store.set('-orders',JSON.stringify(placed.slice(0,30)));store.set('-cps',JSON.stringify(couponsTaken));store.set('-co',JSON.stringify(pending));};
+    const clock=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');};
+    const memberHelpers={
+      inPreview,today,say,open:(title,body,source)=>open(title,body,source),
+      login(data,back,message){
+        auth=true;if(!inPreview)store.set('-auth','1');
+        for(const k of ['id','name','phone','email'])if(data&&data[k])profile[k]=String(data[k]).slice(0,80);
+        if(data&&'mkSms' in data){profile.mkSms=Boolean(data.mkSms);profile.mkEmail=Boolean(data.mkEmail);}
+        saveMember();
+        go(back?'#pg/'+back:pageOn('my')?'#pg/my':'#');
+        say(message||'로그인했습니다. 시연용이라 실제 계정은 확인하지 않습니다.');
+      },
+      logout(){auth=false;guestView='';if(!inPreview)store.set('-auth','');go('#');say('로그아웃했습니다.');},
+      guestFind(name,no,pw){
+        const o=placed.find(x=>x.guest&&x.buyer&&x.buyer.name===name&&x.no===no&&x.pw===pw);
+        if(!o)return '';
+        guestView=o.id;go('#pg/orders/'+o.id);return o.id;
+      },
+      guestCheckout(){guestCheckout=true;go('#pg/checkout');},
+      place(o){
+        const t=new Date(),id=today.replace(/-/g,'')+'-'+String(Math.floor(Math.random()*1e7)).padStart(7,'0');
+        const order={id,no:id,date:today,time:clock(),status:o.pay==='bank'?'wait':'paid',pay:o.pay,guest:o.guest,pw:o.pw,payer:o.payer,buyer:o.buyer,ship:o.ship,lines:o.lines,sums:o.sums};
+        placed=[order,...placed].slice(0,30);
+        if(o.saveAddr&&auth&&!profile.addrs.length&&o.ship.name)profile.addrs.push({id:'ad'+t.getTime().toString(36),label:'',...o.ship,base:true});
+        if(o.coupon!=null)couponsTaken=couponsTaken.filter(i=>i!==o.coupon);
+        pending.forEach(([k])=>{delete cart[k];unpicked.delete(k);});
+        pending=[];guestCheckout=false;guestView=o.guest?id:guestView;
+        saveCart();saveMember();
+        go('#pg/done/'+id);
+      },
+      claim(id,c,now){
+        const status=c.type==='cancel'?(now?'cancel':'cancel-req'):c.type+'-req';
+        const patch={status,claim:{...c,at:today}};
+        const o=placed.find(x=>x.id===id);
+        if(o){Object.assign(o,patch);saveMember();}else exState[id]=patch;
+        go('#pg/orders/'+id);
+        say(({cancel:now?'주문을 취소했습니다.':'취소 신청을 접수했습니다.',return:'반품 신청을 접수했습니다.',exchange:'교환 신청을 접수했습니다.'})[c.type]+' 시연용이라 실제로 처리되지 않습니다.');
+      },
+      saveProfile(p){Object.assign(profile,p);saveMember();rerender('[data-mb-form=profile] button[type=submit]');},
+      addr(action,a){
+        if(action==='add'&&profile.addrs.length<10){const fresh={id:'ad'+Date.now().toString(36),...a};if(fresh.base||!profile.addrs.length){profile.addrs.forEach(x=>{x.base=false;});fresh.base=true;}profile.addrs.push(fresh);say('배송지를 저장했습니다.');}
+        if(action==='del'){const gone=profile.addrs.find(x=>x.id===a.id);profile.addrs=profile.addrs.filter(x=>x.id!==a.id);if(gone&&gone.base&&profile.addrs[0])profile.addrs[0].base=true;say('배송지를 지웠습니다.');}
+        if(action==='base')profile.addrs.forEach(x=>{x.base=x.id===a.id;});
+        saveMember();rerender('#mb-addr-h');
+      },
+      coupon(i){if(!couponsTaken.includes(i))couponsTaken.push(i);saveMember();rerender('#pg-tabbtn-cp');say('쿠폰을 받았습니다. 시연용이라 실제로 발급되지 않습니다.');}
+    };
+    function withdraw(){auth=false;profile={addrs:[]};couponsTaken=[];if(!inPreview)store.set('-auth','');saveMember();go('#');say('탈퇴를 시연했습니다. 이 기기에 남은 회원 정보를 지웠습니다.');}
     function render(focusMain=false){
       const target=(inPreview?previewRoute:location.hash).slice(1);
       const product=target.startsWith('p/')?find(target.slice(2)):null;
@@ -715,10 +782,13 @@
       d.title=(product?product.name+' · ':page?page.title+' · ':'')+config.brand;
       if(page&&shopKit)shopKit.mount(d.getElementById('main'),{recentQ:list=>{if(Array.isArray(list)){store.set('-q',JSON.stringify(list.slice(0,10)));return list;}return listOf('-q',10);},setQuery:q=>{shopQuery=q;}});
       if(page)pageKit.mount(d.getElementById('main'),{say,shipping:source=>open('배송 · 교환 안내','<p>'+esc(config.shipping||'배송과 교환 안내를 준비 중입니다.').replace(/\n/g,'<br>')+'</p>',source)});
-      const anchor=['products','story','visit','about','plan','picks','buy','essay-products'].includes(target)&&d.getElementById(target);
+      if(page&&memberKit)memberKit.mount(d.getElementById('main'),memberHelpers);
+      const deep=target==='pg/profile/addrs'&&d.getElementById('mb-addr-h');
+      const anchor=deep||['products','story','visit','about','plan','picks','buy','essay-products'].includes(target)&&d.getElementById(target);
       if(anchor)anchor.scrollIntoView();
       else window.scrollTo(0,0);
-      if(focusMain)d.getElementById('main').focus({preventScroll:true});
+      if(deep)deep.focus({preventScroll:true});
+      else if(focusMain)d.getElementById('main').focus({preventScroll:true});
     }
     function refreshList(){
       const list=d.querySelector('[data-list]');
@@ -759,6 +829,11 @@
         '<p>장바구니가 비어 있습니다.</p><a class="btn" href="#products">상품 보러 가기</a>',source);
     }
     function begin(list,source){
+      if(pageOn('checkout')){
+        pending=list.map(([k,n,mode])=>[k,n,mode||'once']);saveMember();
+        go(!auth&&!guestCheckout&&pageOn('login')?'#pg/login/checkout':'#pg/checkout');
+        return;
+      }
       order=list;
       const total=list.reduce((sum,[id,n,mode])=>sum+(mode==='sub'?Math.round(productOf(id).price*(100-config.subscribeDiscount)/100):productOf(id).price)*n,0);
       const sub=list.find(x=>x[2]==='sub');
@@ -843,9 +918,11 @@
       if(action==='close')modal.close();
       if(action==='menu')open('전체 메뉴','<nav class="shop-menu" aria-label="전체 메뉴"><a href="#">홈</a><a href="'+(pageOn('shop')?'#pg/shop':'#products')+'">전체 상품</a>'+
         [['best','베스트'],['new','신상품'],['wish','관심상품']].filter(([id])=>pageOn(id)).map(([id,name])=>'<a href="#pg/'+id+'">'+name+'</a>').join('')+(config.story?'<a href="#story">브랜드 이야기</a>':'')+
+        (pageOn('my')?'<a href="#pg/my">'+(auth?'마이페이지':'로그인')+'</a>':pageOn('login')&&!auth?'<a href="#pg/login">로그인</a>':'')+(auth&&pageOn('orders')?'<a href="#pg/orders">주문 내역</a>':'')+
         pageLinks().map(([href,name])=>'<a href="'+href+'">'+esc(name)+'</a>').join('')+(pageOn('cs')?'':btn('chat','고객센터'))+'</nav>',trigger);
       if(action==='search'){open('상품 검색','<label for="shop-search">상품명 또는 유형</label><input id="shop-search" type="search" autocomplete="off"><div class="search-results" aria-live="polite"></div>',trigger);search('');}
-      if(action==='account')open('마이페이지','<p>회원 로그인과 주문 조회는 운영 연동 후 제공됩니다.</p>',trigger);
+      if(action==='account'){if(pageOn('my'))go('#pg/my');else if(pageOn('login'))go('#pg/login');else open('마이페이지','<p>회원 로그인과 주문 조회는 운영 연동 후 제공됩니다.</p>',trigger);}
+      if(action==='mb-withdraw')withdraw();
       if(action==='chat')open('고객 상담','<p>'+esc(config.shipping||'상담 채널과 운영시간을 준비 중입니다.')+'</p>',trigger);
       if(action==='promo')promo(trigger);
       if(action==='hide-promo'){store.set('-promo',new Date().toDateString());modal.close();}
@@ -1425,6 +1502,7 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
     data.products=data.products.filter(product=>product.name);
     data.startRoute=typeof options.route!=='string'?'':/^#p\/[a-z0-9-]{1,60}$/i.test(options.route)&&data.products.some(x=>'#p/'+x.id===options.route)?options.route:
       /^#pg\/[a-z]{2,12}(\/[a-z0-9-]{1,60})?$/i.test(options.route)?options.route:'';
+    data.previewAuth=options.auth===true;
     const kind=industries[data.industry];
     data.industryInfo={volume:kind.volume,sections:kind.sections,info:kind.info.map(key=>[key,infoLabels[key]])};
     const t=tokens(data);
@@ -1433,12 +1511,12 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
     return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
       '<meta name="theme-color" content="'+t.page+'">'+
       (data.introduction?'<meta name="description" content="'+String(data.introduction).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';').replace(/\s+/g,' ').slice(0,150)+'">':'')+
-      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+(shopKit?shopKit.css:'')+'</style></head>'+
+      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+(shopKit?shopKit.css:'')+(memberKit?memberKit.css:'')+'</style></head>'+
       '<body class="t-'+data.template+'"><div id="storefront"></div><p id="shop-status" role="status" aria-live="polite"></p>'+
       '<dialog id="shop-dialog" aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button type="button" class="close" data-action="close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="dialog-body"></div></dialog>'+
-      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
+      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+(memberKitSource?'var StudioMemberKit='+memberKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
   }
-  const api={normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
+  const api={normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,member:memberKit,templates,detailTemplates,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.StorefrontStudio=api;
 })(globalThis);

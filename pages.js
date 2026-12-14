@@ -17,9 +17,21 @@ function StudioPageKit(){
     {id:'best',name:'베스트',group:'shop',desc:'운영자가 정한 기준의 순위입니다.'},
     {id:'new',name:'신상품',group:'shop',desc:'입고일 순서로 새 상품을 보여 줍니다.'},
     {id:'cart',name:'장바구니',group:'shop',desc:'담은 상품과 주문 예상 금액입니다.'},
-    {id:'wish',name:'관심상품',group:'shop',desc:'하트를 누른 상품과 최근 본 상품입니다.'}
+    {id:'wish',name:'관심상품',group:'shop',desc:'하트를 누른 상품과 최근 본 상품입니다.'},
+    {id:'login',name:'로그인',group:'member',desc:'간편 로그인, 아이디 로그인, 비회원 주문조회입니다.'},
+    {id:'join',name:'회원가입',group:'member',desc:'약관 동의와 최소 입력으로 가입합니다.'},
+    {id:'find',name:'아이디·비밀번호 찾기',group:'member',desc:'휴대폰 번호나 이메일로 찾습니다.'},
+    {id:'my',name:'마이페이지',group:'member',desc:'등급, 혜택, 주문 처리 현황을 한눈에 봅니다.'},
+    {id:'orders',name:'주문 내역',group:'member',desc:'주문 상태, 배송 조회, 주문 상세입니다.'},
+    {id:'claim',name:'취소·교환·반품 신청',group:'member',desc:'상품과 사유를 고르고 환불 예정 금액을 확인합니다.'},
+    {id:'checkout',name:'주문서',group:'member',desc:'배송지, 할인, 결제 수단을 정하고 결제합니다.'},
+    {id:'done',name:'주문 완료',group:'member',desc:'주문번호와 입금 안내를 보여 줍니다.'},
+    {id:'profile',name:'회원정보 수정',group:'member',desc:'회원 정보, 배송 주소록, 회원 탈퇴입니다.'},
+    {id:'points',name:'쿠폰·적립금',group:'member',desc:'보유 쿠폰, 받을 수 있는 쿠폰, 적립금입니다.'}
   ];
   const SORT_KEYS=['rec','new','low','high','review'];
+  const SOCIAL_KEYS=['kakao','naver','passport','apple'];
+  const PAY_KEYS=['card','bank','vbank','transfer','phone','naverpay','kakaopay','tosspay'];
   const byId=Object.fromEntries(PAGES.map(p=>[p.id,p]));
   const FAQ_CATS=['주문·결제','배송','교환·반품','회원·적립금','상품','기타'];
   const LIMIT={events:12,notices:40,faqs:60,reviews:30,tiers:6,coupons:8,best:24};
@@ -42,6 +54,9 @@ function StudioPageKit(){
     const review=s.review&&typeof s.review==='object'?s.review:{};
     const shop=s.shop&&typeof s.shop==='object'?s.shop:{};
     const whole=(value,min,max,fallback)=>{const n=Number(value);return value!==''&&value!=null&&Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback;};
+    const mem=s.member&&typeof s.member==='object'?s.member:{};
+    // Checkbox groups keep their saved true/false; unsaved keys fall back to the defaults.
+    const flags=(src,keys,def)=>Object.fromEntries(keys.map(k=>[k,src&&typeof src==='object'&&typeof src[k]==='boolean'?src[k]:def.includes(k)]));
     const arrivals={};
     if(shop.arrivals&&typeof shop.arrivals==='object')for(const [k,v] of Object.entries(shop.arrivals))if(ids.has(k)&&h.day(v))arrivals[k]=h.day(v);
     return {
@@ -61,7 +76,10 @@ function StudioPageKit(){
       inquiryCats:c(s.inquiryCats,120)||'주문·결제, 배송, 교환·반품, 상품, 기타',
       shop:{best:Array.isArray(shop.best)?[...new Set(shop.best.filter(x=>ids.has(x)))].slice(0,LIMIT.best):[],bestNote:c(shop.bestNote,120),arrivals,
         newDays:whole(shop.newDays,1,180,30),keywords:c(shop.keywords,200),sort:SORT_KEYS.includes(shop.sort)?shop.sort:'rec',
-        shipFee:whole(shop.shipFee,0,100000,0),freeOver:whole(shop.freeOver,0,10000000,0)}
+        shipFee:whole(shop.shipFee,0,100000,0),freeOver:whole(shop.freeOver,0,10000000,0)},
+      member:{social:flags(mem.social,SOCIAL_KEYS,['kakao','naver']),loginFirst:mem.loginFirst==='id'?'id':'social',age14:mem.age14!==false,marketing:mem.marketing!==false,
+        joinPerk:c(mem.joinPerk,80),pay:flags(mem.pay,PAY_KEYS,['card','bank','naverpay','kakaopay']),bankInfo:c(mem.bankInfo,120),bankDays:whole(mem.bankDays,1,14,3),
+        returnFee:whole(mem.returnFee,0,100000,0),exchangeFee:whole(mem.exchangeFee,0,200000,0),returnAddr:c(mem.returnAddr,160)}
     };
   }
   function status(e,today){

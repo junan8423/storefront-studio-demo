@@ -155,7 +155,8 @@ function renderPreview(){
   clearTimeout(previewTimer);
   const project=active(),product=tab==='catalog'&&project.products.find(p=>p.id===productId&&p.name.trim());
   const page=tab==='pages'&&window.StudioPagesUI?StudioPagesUI.route(project):'';
-  frame.srcdoc=api.build(project,page?{route:page}:product?{route:'#p/'+product.id}:{});
+  const auth=Boolean(page&&window.StudioPagesUI&&StudioPagesUI.auth());
+  frame.srcdoc=api.build(project,page?{route:page,auth}:product?{route:'#p/'+product.id}:{});
 }
 function resizedImage(file){
   return createImageBitmap(file).then(bitmap=>{

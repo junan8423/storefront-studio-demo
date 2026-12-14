@@ -4,7 +4,7 @@
 (function(){
   const kit=api&&api.pages;
   if(!kit)return;
-  let eventId='',route='#pg/event';
+  let eventId='',route='#pg/event',previewAuth=true;
   const open=new Set(['event']);
   const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
   const blank=()=>api.normalize({products:[]}).pages;
@@ -117,8 +117,26 @@
         inp('shop.freeOver','무료배송 기준 금액 (원)',S.freeOver||'',{type:'number',max:8,placeholder:'50000',help:'비우면 무료배송 안내 막대가 없습니다.'})+'</div>'+
         '<p class="hint">카페24 배송비 설정과 같은 값을 적으세요. 장바구니 화면의 예상 금액에만 쓰입니다.</p></div>'+
       '<div class="block-tools">'+['shop','search','best','new','cart','wish'].map(id=>view('#pg/'+id,kit.byId[id].name)).join('')+'</div>');
+    const M=P.member,mk=api.member;
+    const SOC=mk?mk.SOCIAL:{kakao:'카카오'},PAYS=mk?mk.PAY:{card:'신용·체크카드'};
+    const member=section('member','회원 · 주문','#pg/login','<p class="hint">로그인, 가입, 마이페이지, 주문서, 주문 내역 화면입니다. 미리보기 주문은 시연용이고, 카페24에서는 기본 회원·주문 화면과 관리자 설정이 이 값을 대신합니다.</p>'+
+      '<label class="check"><input type="checkbox" data-pg-auth'+(previewAuth?' checked':'')+'>미리보기: 로그인한 상태로 보기</label>'+
+      '<p class="hint">로그인 상태에서는 상태가 다른 예시 주문 3건(입금 전·배송 중·배송 완료)이 보입니다. 예시 주문은 미리보기에만 나오고 납품물에는 들어가지 않습니다.</p>'+
+      '<div data-pg-page="#pg/login"><h3 class="pg-sub">로그인 · 가입</h3><fieldset class="pg-ons"><legend>간편 로그인</legend><ul>'+Object.entries(SOC).map(([k,v])=>'<li>'+chk('member.social.'+k,esc(v),M.social[k])+'</li>').join('')+'</ul>'+
+        '<p class="hint">쇼핑패스포트를 켜면 개인정보 처리방침에 쇼핑패스포트 수집 항목을 추가해야 합니다(카페24 안내).</p></fieldset>'+
+        sel('member.loginFirst','로그인 화면 첫 배치',M.loginFirst,{social:'간편 로그인 먼저 (추천)',id:'아이디 입력 먼저'})+
+        chk('member.age14','가입 약관에 "만 14세 이상" 필수 확인 넣기',M.age14)+chk('member.marketing','가입 약관에 쇼핑 정보 수신(선택) 넣기',M.marketing)+
+        inp('member.joinPerk','가입 혜택 문구',M.joinPerk,{max:80,placeholder:'예) 신규 가입 쿠폰 3,000원',help:'실제로 주는 혜택만 적습니다. 비우면 가입 화면에 혜택 줄이 없습니다.'})+'</div>'+
+      '<div data-pg-page="#pg/checkout"><h3 class="pg-sub">결제</h3><fieldset class="pg-ons"><legend>결제 수단 (카페24 PG 계약에 맞춰 고르세요)</legend><ul>'+Object.entries(PAYS).map(([k,v])=>'<li>'+chk('member.pay.'+k,esc(v),M.pay[k])+'</li>').join('')+'</ul></fieldset>'+
+        '<div class="field-row">'+inp('member.bankInfo','무통장 입금 계좌',M.bankInfo,{max:120,placeholder:'예) ○○은행 000-000000-00 (예금주 ○○○)'})+
+        inp('member.bankDays','입금 기한 (일)',M.bankDays,{type:'number',max:2})+'</div></div>'+
+      '<div data-pg-page="#pg/claim/EX-2"><h3 class="pg-sub">교환 · 반품</h3><div class="field-row">'+inp('member.returnFee','반품 배송비 · 편도 (원)',M.returnFee||'',{type:'number',max:6,placeholder:'3000'})+
+        inp('member.exchangeFee','교환 배송비 · 왕복 (원)',M.exchangeFee||'',{type:'number',max:6,placeholder:'6000'})+'</div>'+
+        inp('member.returnAddr','반품 받을 주소',M.returnAddr,{max:160,placeholder:'예) (00000) 서울시 ○○구 ○○로 00, 0층 반품 담당'})+
+        '<p class="hint">상품 상세의 교환·반품 안내, 카페24 배송 설정과 같은 값을 적으세요.</p></div>'+
+      '<div class="block-tools">'+['login','join','my','orders','checkout','profile','points'].map(id=>view('#pg/'+id,kit.byId[id].name)).join('')+view('#pg/orders/EX-1','주문 상세')+view('#pg/claim/EX-2','반품 신청')+'</div>');
     return (window.wordingBox?wordingBox(project,'pages'):'')+'<p class="hint">쇼핑몰 운영에 필요한 공용 페이지입니다. 카페24로 납품할 때는 납품 탭의 "공용 페이지 ZIP"에 화면별 HTML, 공통 CSS, 적용 안내가 함께 들어갑니다.</p>'+
-      toggles+shop+cs+events+benefit+review+notice+faq+inquiry;
+      toggles+shop+member+cs+events+benefit+review+notice+faq+inquiry;
   }
 
   // ---- editing ----
@@ -133,6 +151,7 @@
     if(tab==='pages')renderPreview();
   }
   editor.addEventListener('input',event=>{
+    if(event.target.matches('[data-pg-auth]')&&tab==='pages'){previewAuth=event.target.checked;renderPreview();return;}
     const el=event.target,path=el.dataset.pg;
     if(!path||tab!=='pages')return;
     const project=active(),P=pagesOf(project);
@@ -235,7 +254,7 @@
       changed(project,path==='events'?(eventId?'[data-pg-event="'+CSS.escape(eventId)+'"]':'[data-pg-act="add-event"]'):'[data-pg-act="add"][data-pg-path="'+path+'"]');
     }
   });
-  window.StudioPagesUI={render,owner:eventOf,select:id=>{eventId=id;route='#pg/event/'+id;},route:project=>{
+  window.StudioPagesUI={render,owner:eventOf,auth:()=>previewAuth,select:id=>{eventId=id;route='#pg/event/'+id;},route:project=>{
     if(route.startsWith('#pg/event/')&&!pagesOf(project).events.some(e=>'#pg/event/'+e.id===route))route='#pg/event';
     return route;
   }};
