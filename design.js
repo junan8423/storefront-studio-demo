@@ -5,6 +5,7 @@ const tips={
   brief:'브리프 → 레퍼런스 → 방향 제안 → 확정 순서로 채우세요. 기획 내용은 내부용이며 납품 HTML에 들어가지 않습니다.',
   brand:'이름과 첫 화면 문구, 템플릿 전용 항목을 입력하세요.',
   catalog:'상품 정보와 실제 판매 조건을 입력하세요. 정가는 할인할 때만 입력합니다.',
+  pages:'이벤트, 혜택, 리뷰, 공지, FAQ, 고객센터 같은 공용 페이지를 만듭니다. 입력하는 칸의 화면이 미리보기에 바로 열립니다.',
   design:'색은 역할별로 정합니다. 바꾼 값은 미리보기, 납품 HTML, DESIGN.md에 함께 반영됩니다.',
   audit:'네 가지 폭에서 자동 검사한 뒤 미리보기로 구매 과정을 직접 확인하세요.',
   handoff:'고객 정보와 견적은 프로젝트 JSON에만 저장됩니다.',
@@ -356,7 +357,7 @@ async function runAudit(project){
   const rows=[];
   try{
     const html=api.build(project);
-    const story=project.products.find(p=>p.name.trim()&&(p.blocks||[]).some(b=>b.title||b.text||b.image))?.id||'';
+    const story=project.products.find(p=>p.name.trim()&&(p.sections||[]).some(s=>window.StudioSections?.hasContent(StudioSections.normalize(s))))?.id||'';
     for(const width of Object.keys(heights)){
       if(signal.aborted)return;
       rows.push(await auditFrame(html,width,signal,story));
@@ -394,7 +395,7 @@ function designRecord(input){
     '','### 반경과 간격','- 반경 sm / md / lg / 버튼: '+[t.rSm,t.rMd,t.rLg,t.rBtn].join(' / '),'- 간격: 4/8 기준, 상품 간격 '+t.space,
     '','```css',':root {',...Object.entries(t).map(([key,value])=>'  --'+key+': '+value+';'),'}','```',
     '', '## 5. 콘텐츠 필요',...(needs.length?needs.map(x=>'- [콘텐츠 필요: '+x+']'):['- 없음']),
-    '', '## 6. 검수','### 자동 검사 (홈, 상품 상세 (스토리 블록이 있는 상품 우선), 주문서 창)',...findings(p).map(x=>'- '+x),...resultLines().map(x=>'- '+x),
+    '', '## 6. 검수','### 자동 검사 (홈, 상품 상세 (상세 섹션이 있는 상품 우선), 주문서 창)',...findings(p).map(x=>'- '+x),...resultLines().map(x=>'- '+x),
     '','### 직접 검수',...reviewItems.map((item,i)=>'- ['+(b.checks[i]?'x':' ')+'] '+item),
     '',b.notes||'검수 메모 없음','캡처 위치: '+(b.captures||'미기록'),
     '', '## 7. 변경 기록','| 날짜 | 변경 |','| --- | --- |',...(p.history.length?p.history.map(h=>'| '+h.date+' | '+h.text.replace(/\|/g,'/')+' |'):['| '+today()+' | 기록 시작 |']),

@@ -28,7 +28,7 @@ function reportData(input){
   const info=named.map(x=>({name:x.name,filled:kind.info.filter(key=>x[key]).length,total:kind.info.length,missing:kind.info.filter(key=>!x[key]).map(key=>api.infoLabels[key])}));
   const business=businessChecks.map(([label,,re])=>[label,re.test(p.business||'')]);
   const shipping=shippingChecks.map(([label,,re])=>[label,re.test(p.shipping||'')]);
-  const images=[p.hero,p.storyImage,...named.map(x=>x.image),...named.flatMap(x=>(x.blocks||[]).map(b=>b.image))].filter(Boolean).length;
+  const images=[p.hero,p.storyImage,...named.map(x=>x.image),...named.flatMap(x=>(x.sections||[]).flatMap(s=>[s.image,s.image2,...(s.items||[]).map(i=>i.image)]))].filter(Boolean).length;
   const fonts=[...new Set([p.typeface,p.bodyFont])].map(key=>key==='custom'?'브랜드 웹폰트 (업로드)':key==='serif'?'기기 기본 명조':key==='sans'?'':api.fonts[key]?.label).filter(Boolean);
   return {p,kind,named,words,info,business,shipping,images,fonts,needs:contentNeeds(p),
     template:api.templates.find(t=>t.id===p.template),detail:api.detailTemplates.find(t=>t.id===p.detailTemplate)};
@@ -41,7 +41,7 @@ function reportHtml(input,audit){
   const high=d.words.filter(x=>x.level==='high').length;
   const infoDone=d.info.filter(x=>x.filled===x.total).length;
   const html=api.build(p);
-  const story=p.products.find(x=>x.name.trim()&&(x.blocks||[]).some(bl=>bl.title||bl.text||bl.image))||d.named[0];
+  const story=p.products.find(x=>x.name.trim()&&(x.sections||[]).some(s=>window.StudioSections?.hasContent(StudioSections.normalize(s))))||d.named[0];
   const detailHtml=story?api.build(p,{route:'#p/'+story.id}):'';
   const frame=(doc,w,h,scale,label)=>'<figure><div class="shot" style="width:'+Math.round(w*scale)+'px;height:'+Math.round(h*scale)+'px"><iframe sandbox="allow-scripts" tabindex="-1" aria-hidden="true" title="'+esc(label)+'" style="width:'+w+'px;height:'+h+'px;transform:scale('+scale+')" srcdoc="'+esc(doc)+'"></iframe></div><figcaption>'+esc(label)+'</figcaption></figure>';
   const rows=(list,cols)=>'<table><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+list.join('')+'</tbody></table>';

@@ -17,7 +17,7 @@
   };
   function productFor(project){
     const products=project.products.filter(p=>p.name&&p.name.trim());
-    return products.find(p=>p.id===productId)||products.find(p=>(p.blocks||[]).length)||products[0];
+    return products.find(p=>p.id===productId)||products.find(p=>(p.sections||[]).length)||products[0];
   }
   function render(){
     const project=active(),rec=api.industries[project.industry].detail||[];
@@ -33,9 +33,8 @@
     const project=active(),product=productFor(project);
     const t=api.detailTemplates.find(x=>x.id===choice);
     frame.srcdoc=product?api.build({...project,detailTemplate:choice},{route:'#p/'+product.id}):api.build({...project,detailTemplate:choice});
-    const blocks=product?(product.blocks||[]).length:0;
-    byId('detail-source').textContent=product?product.name+' 상품으로 미리 봅니다. '+(blocks?'스토리 블록 '+blocks+'개가 들어 있습니다.':'스토리 블록이 없어 빈자리 안내가 보입니다. 상품 탭에서 블록을 추가하세요.')+
-      ' 권장 블록: '+t.guide.join(', ')+'.':'상품을 먼저 등록하세요.';
+    const blocks=product?(product.sections||[]).length:0;
+    byId('detail-source').textContent=product?product.name+' 상품으로 미리 봅니다. '+(blocks?'상세 섹션 '+blocks+'개가 들어 있습니다. 템플릿은 맨 위 구매 영역과 "템플릿 따름" 자유 블록의 배치를 바꿉니다.':'상세 섹션이 없어 빈자리 안내가 보입니다. 상품 탭에서 섹션을 추가하세요.'):'상품을 먼저 등록하세요.';
     const same=choice===project.detailTemplate;
     apply.disabled=same;
     apply.textContent=same?'현재 적용 중':'프로젝트에 적용';
@@ -73,6 +72,6 @@
     if(tab!=='catalog'){tab='catalog';}
     renderEditor();refreshRecord(project);renderHeader();
     clearTimeout(previewTimer);renderPreview();
-    report('상세 템플릿을 '+t.name+'(으)로 바꿨습니다. 상품 탭에서 스토리 블록을 채우세요.');
+    report('상세 템플릿을 '+t.name+'(으)로 바꿨습니다. 상품 탭에서 상세 섹션을 채우세요.');
   });
 })();

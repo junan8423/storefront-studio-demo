@@ -22,7 +22,7 @@
     const t=api.detailTemplates.find(item=>item.id===project.detailTemplate);
     const count=byId('ai-count').value,tone=byId('ai-tone').value.trim();
     return [
-      '한국 쇼핑몰 상세페이지의 스토리 블록(소제목과 본문) 초안을 써 주세요.',
+      '한국 쇼핑몰 상세페이지의 상세 섹션(소제목과 본문) 초안을 써 주세요.',
       '',
       '## 규칙',
       '- 아래 <상품 사실>에 있는 내용만 씁니다. 수치, 성분 함량, 수상, 인증, 판매량, 후기, 고객 반응을 지어내지 않습니다.',
@@ -66,7 +66,7 @@
   }
   function flags(project,blocks){
     if(!window.StudioRules)return [];
-    const probe={...project,headline:'',introduction:'',story:'',promotion:'',coupon:'',products:[{id:'draft',name:'초안',price:0,blocks}]};
+    const probe={...project,headline:'',introduction:'',story:'',promotion:'',coupon:'',products:[{id:'draft',name:'초안',price:0,sections:blocks.map(b=>({type:'free',v:'auto',title:b.title,text:b.text,items:[]}))}]};
     return StudioRules.check(probe,api.industries).filter(item=>item.target.product==='draft');
   }
   function renderResult(){
@@ -74,19 +74,19 @@
     if(!draft){box.innerHTML='<p class="hint">요청문을 Claude 새 대화(claude.ai 또는 Claude Code)에 붙여 넣고, 받은 답을 왼쪽 2번 칸에 붙여 넣으면 여기에 초안과 광고 표현 검사 결과가 나옵니다.</p>';return;}
     const {project,product}=current();
     const marks=flags(project,draft.blocks);
-    const have=(product.blocks||[]).length,room=8-have;
+    const limit=window.StudioSections?.LIMIT||30,have=(product.sections||[]).length,room=limit-have;
     box.innerHTML='<h3>초안 '+draft.blocks.length+'개</h3>'+
       (marks.length?'<p class="ai-warn" role="note">광고 표현 검사에 걸린 표현이 '+marks.length+'건 있습니다. 넣은 뒤 표시된 칸을 고치세요.</p>':'')+
       '<ol class="ai-blocks">'+draft.blocks.map((b,i)=>{
-        const own=marks.filter(m=>m.target.field.startsWith('block-'+i+'-'));
+        const own=marks.filter(m=>m.target.field.startsWith('sx-'+i+'-'));
         return '<li><strong>'+esc(b.title)+'</strong><p>'+esc(b.text)+'</p>'+
           own.map(m=>'<small class="word-flag">'+esc(m.levelLabel+' · '+m.category+' ('+m.words.join(', ')+')')+'</small>').join('')+'</li>';
       }).join('')+'</ol>'+
       (draft.notes.length?'<h3>확인할 점</h3><ul class="ai-notes">'+draft.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+
       '<p class="hint">[확인 필요] 표시는 입력에 없던 사실입니다. 실제 자료로 채우거나 지우세요.</p>'+
-      '<div class="actions"><button type="button" class="button primary" data-ai-apply="append"'+(room<draft.blocks.length?' disabled':'')+'>뒤에 추가 ('+have+' → '+Math.min(8,have+draft.blocks.length)+'개)</button>'+
-      '<button type="button" class="button" data-ai-apply="replace">기존 블록을 모두 바꾸기</button></div>'+
-      (room<draft.blocks.length?'<p class="hint">블록은 최대 8개라 뒤에 추가할 수 없습니다. 바꾸거나 블록 수를 줄여 다시 받으세요.</p>':'');
+      '<div class="actions"><button type="button" class="button primary" data-ai-apply="append"'+(room<draft.blocks.length?' disabled':'')+'>뒤에 추가 ('+have+' → '+Math.min(limit,have+draft.blocks.length)+'개)</button>'+
+      '<button type="button" class="button" data-ai-apply="replace">기존 섹션을 모두 바꾸기</button></div>'+
+      (room<draft.blocks.length?'<p class="hint">섹션은 최대 '+limit+'개라 뒤에 추가할 수 없습니다. 바꾸거나 섹션 수를 줄이세요.</p>':'');
   }
   function open(){
     const {project,product}=current();
@@ -124,10 +124,11 @@
   function apply(mode){
     const {project,product}=current();
     if(!draft||!product)return;
-    const fresh=draft.blocks.map(b=>({title:b.title,text:b.text,image:''}));
-    const old=product.blocks||[];
-    if(mode==='replace'&&old.some(b=>b.title||b.text||b.image)&&!confirm('기존 블록 '+old.length+'개의 글과 사진을 지우고 초안으로 바꿀까요?'))return;
-    product.blocks=mode==='replace'?fresh:[...old,...fresh].slice(0,8);
+    const kit=window.StudioSections;
+    const fresh=draft.blocks.map(b=>kit.normalize({type:'free',v:'auto',title:b.title,text:b.text}));
+    const old=product.sections||[];
+    if(mode==='replace'&&old.some(kit.hasContent)&&!confirm('기존 섹션 '+old.length+'개의 글과 사진을 지우고 초안으로 바꿀까요?'))return;
+    product.sections=mode==='replace'?fresh:[...old,...fresh].slice(0,kit.LIMIT);
     log(project,'AI 초안 블록 '+fresh.length+'개 '+(mode==='replace'?'교체':'추가')+' · '+product.name);
     dialog.close();
     renderEditor();refreshRecord(project);

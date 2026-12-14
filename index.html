@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,"><title>Storefront Studio · 쇼핑몰 제작</title>
-<link rel="stylesheet" href="studio.css?v=20261214f">
+<link rel="stylesheet" href="studio.css?v=20261215a">
 </head>
 <body>
 <a class="skip" href="#workspace">제작 화면으로 이동</a>
@@ -34,6 +34,7 @@
           <button type="button" data-tab="brief" aria-pressed="false">기획</button>
           <button type="button" data-tab="brand" aria-pressed="true">브랜드</button>
           <button type="button" data-tab="catalog" aria-pressed="false">상품</button>
+          <button type="button" data-tab="pages" aria-pressed="false">페이지</button>
           <button type="button" data-tab="design" aria-pressed="false">디자인</button>
           <button type="button" data-tab="audit" aria-pressed="false">검수</button>
           <button type="button" data-tab="handoff" aria-pressed="false">납품</button>
@@ -120,6 +121,22 @@
     <div id="ai-result" class="ai-result" aria-live="polite"><p class="hint">요청문을 Claude 새 대화(claude.ai 또는 Claude Code)에 붙여 넣고, 받은 답을 왼쪽 2번 칸에 붙여 넣으면 여기에 초안과 광고 표현 검사 결과가 나옵니다.</p></div>
   </div>
 </dialog>
+<dialog id="sx-picker" aria-labelledby="sx-picker-title">
+  <header class="gallery-head">
+    <div><h2 id="sx-picker-title">상세 섹션 추가</h2><p>왼쪽에서 유형을 고르면 오른쪽에 모양별 예시가 나옵니다. 예시의 문구와 숫자는 모양 확인용이며 추가할 때는 빈 칸으로 들어갑니다.</p></div>
+    <button type="button" class="button" id="sxp-close" aria-label="상세 섹션 추가 닫기">닫기</button>
+  </header>
+  <div class="sxp-body">
+    <div class="sxp-side">
+      <label class="field" for="sxp-search">유형 찾기<input id="sxp-search" type="search" autocomplete="off" placeholder="예) 후기, 비교, 성분"></label>
+      <nav id="sxp-nav" class="sxp-nav" aria-label="섹션 유형"></nav>
+    </div>
+    <div class="sxp-view">
+      <div class="sxp-info"><h3 id="sxp-name"></h3><div id="sxp-desc" class="hint"></div><div id="sxp-actions" class="sxp-actions"></div></div>
+      <iframe id="sxp-frame" title="섹션 모양 예시" sandbox></iframe>
+    </div>
+  </div>
+</dialog>
 <dialog id="details" aria-labelledby="details-title">
   <header class="gallery-head">
     <div><h2 id="details-title">상세 템플릿 선택</h2><p>상품 상세 화면의 구성을 고릅니다. 모든 상품에 같이 적용되고, 구매 영역·옵션·상품 정보 고시는 그대로 남습니다.</p></div>
@@ -140,20 +157,27 @@
     </div>
   </section>
 </dialog>
-<script src="engine.js?v=20261214f"></script>
-<script src="sample.js?v=20261214f"></script>
-<script src="rules.js?v=20261214f"></script>
-<script src="design.js?v=20261214f"></script>
-<script src="studio.js?v=20261214f"></script>
-<script src="gallery.js?v=20261214f"></script>
-<script src="cafe24.js?v=20261214f"></script>
-<script src="review.js?v=20261214f"></script>
-<script src="report.js?v=20261214f"></script>
-<script src="detail.js?v=20261214f"></script>
-<script src="ai.js?v=20261214f"></script>
-<script src="ops.js?v=20261214f"></script>
-<script src="feedback.js?v=20261214f"></script>
-<script src="csv.js?v=20261214f"></script>
-<script src="ads.js?v=20261214f"></script>
+<script src="sections.js?v=20261215a"></script>
+<script src="pages.js?v=20261215a"></script>
+<script src="shop.js?v=20261215a"></script>
+<script src="member.js?v=20261215a"></script>
+<script src="info.js?v=20261215a"></script>
+<script src="engine.js?v=20261215a"></script>
+<script src="sample.js?v=20261215a"></script>
+<script src="rules.js?v=20261215a"></script>
+<script src="design.js?v=20261215a"></script>
+<script src="studio.js?v=20261215a"></script>
+<script src="gallery.js?v=20261215a"></script>
+<script src="cafe24.js?v=20261215a"></script>
+<script src="review.js?v=20261215a"></script>
+<script src="report.js?v=20261215a"></script>
+<script src="detail.js?v=20261215a"></script>
+<script src="ai.js?v=20261215a"></script>
+<script src="ops.js?v=20261215a"></script>
+<script src="feedback.js?v=20261215a"></script>
+<script src="csv.js?v=20261215a"></script>
+<script src="ads.js?v=20261215a"></script>
+<script src="sections-ui.js?v=20261215a"></script>
+<script src="pages-ui.js?v=20261215a"></script>
 </body>
 </html>
