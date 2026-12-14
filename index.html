@@ -80,6 +80,29 @@
     <div class="try-stage"><iframe id="try-frame" title="선택한 홈 템플릿 체험" sandbox="allow-scripts"></iframe></div>
   </section>
 </dialog>
+<dialog id="ai-draft" aria-labelledby="ai-title">
+  <header class="gallery-head">
+    <div><h2 id="ai-title">AI 문구 초안</h2><p id="ai-product"></p></div>
+    <button type="button" class="button" id="close-ai" aria-label="AI 문구 초안 닫기">닫기</button>
+  </header>
+  <div class="ai-body">
+    <div class="ai-form">
+      <label class="field" for="ai-facts">상품 사실 · AI는 이 내용만 바탕으로 씁니다<textarea id="ai-facts" maxlength="4000" rows="9" aria-describedby="ai-facts-help"></textarea></label>
+      <p class="hint" id="ai-facts-help">상품 입력 칸에서 가져왔습니다. 사실이 아닌 내용은 지우고, 강조할 특징·사용 장면을 더 적으세요. 입력 내용은 초안 작성을 위해 Anthropic Claude API로 전송되며, 개인정보는 넣지 마세요.</p>
+      <div class="field-row">
+        <label class="field" for="ai-count">블록 수<select id="ai-count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+        <label class="field" for="ai-tone">원하는 말투 (선택)<input id="ai-tone" maxlength="200" placeholder="예) 차분하고 짧게, 성분 설명 위주"></label>
+      </div>
+      <div class="field-row">
+        <label class="field" for="ai-code">팀 접근 코드<input id="ai-code" type="password" autocomplete="off" spellcheck="false" maxlength="200"></label>
+        <label class="check ai-remember"><input type="checkbox" id="ai-remember" checked>이 탭을 닫을 때까지 기억</label>
+      </div>
+      <button type="button" class="button primary" id="ai-run">초안 만들기</button>
+      <p id="ai-status" role="status" class="hint"></p>
+    </div>
+    <div id="ai-result" class="ai-result" aria-live="polite"></div>
+  </div>
+</dialog>
 <dialog id="details" aria-labelledby="details-title">
   <header class="gallery-head">
     <div><h2 id="details-title">상세 템플릿 선택</h2><p>상품 상세 화면의 구성을 고릅니다. 모든 상품에 같이 적용되고, 구매 영역·옵션·상품 정보 고시는 그대로 남습니다.</p></div>
@@ -110,5 +133,6 @@
 <script src="review.js?v=20261214d"></script>
 <script src="report.js?v=20261214d"></script>
 <script src="detail.js?v=20261214d"></script>
+<script src="ai.js?v=20261214d"></script>
 </body>
 </html>
