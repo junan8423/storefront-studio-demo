@@ -886,7 +886,7 @@
       const ribbon=stripText&&!promoHidden?'<div class="pv-strip" role="region" aria-label="행사 안내">'+(stripBanner&&stripBanner.url?'<a href="'+esc(stripBanner.url)+'"'+(/^https?:/.test(stripBanner.url)?' rel="noopener"':'')+'>'+esc(stripText)+'</a>':stripEvent&&pageOn('event')?'<a href="#pg/event/'+esc(stripEvent.id)+'">'+esc(stripText)+'</a>':
         '<button type="button" class="pv-strip-t" data-action="promo">'+esc(stripText)+'</button>')+'<button type="button" data-action="hide-strip" aria-label="띠 배너 닫기">×</button></div>':'';
       root.innerHTML='<a class="skip" href="#main">본문으로 이동</a>'+ribbon+header()+
-        '<main id="main" tabindex="-1" class="'+(product?'is-detail':page?'is-page':'is-home')+'">'+(product?detail(product):page?page.html:(()=>{const b=liveBanners().find(x=>x.main);return b?bannerKit.mainHtml(b,esc):'';})()+homes[T]())+'</main>'+footer()+
+        '<main id="main" tabindex="-1" class="'+(product?'is-detail':page?'is-page':'is-home')+'">'+(product?detail(product):page?page.html:(()=>{const b=liveBanners().find(x=>x.main),ph=b&&b.image&&find(b.image);return b?bannerKit.mainHtml(b,esc,ph&&ph.image):'';})()+homes[T]())+'</main>'+footer()+
         (T==='local'?'':'<button type="button" class="chat" data-action="chat" aria-label="고객 상담 안내">'+icon('chat')+'</button>');
       d.title=(product?product.name+' · ':page?page.title+' · ':'')+config.brand;
       if(page&&shopKit)shopKit.mount(d.getElementById('main'),{recentQ:list=>{if(Array.isArray(list)){store.set('-q',JSON.stringify(list.slice(0,10)));return list;}return listOf('-q',10);},setQuery:q=>{shopQuery=q;}});
@@ -1623,7 +1623,7 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
   function build(input,options={}) {
     const normalized=normalize(input);
     const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,feedback,ads,bannerSizes,...data}=normalized;
-    data.banners=(data.banners||[]).filter(b=>b.end&&(b.strip||b.main)).map(({sizes,utm,campaign,image,created,...b})=>b);
+    data.banners=(data.banners||[]).filter(b=>b.end&&(b.strip||b.main)).map(({sizes,utm,campaign,created,...b})=>b);
     data.brand=data.brand||'내 스토어';
     data.products=data.products.filter(product=>product.name);
     data.startRoute=typeof options.route!=='string'?'':/^#p\/[a-z0-9-]{1,60}$/i.test(options.route)&&data.products.some(x=>'#p/'+x.id===options.route)?options.route:
