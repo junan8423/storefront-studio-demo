@@ -610,3 +610,4 @@ main{padding:20px clamp(16px,2.4vw,32px) 32px;max-width:1640px}
 #bn-zip[aria-disabled=true]{opacity:.55}
 @media (max-width:570px){.bn-sizes ul,.bn-previews{grid-template-columns:1fr}.bn-size-add{grid-template-columns:1fr 1fr}.bn-size-add .field:first-child,.bn-size-add .button{grid-column:1/-1}}
 .bn-tools .button{flex:1 1 0;min-width:0;white-space:nowrap}
+.bn-item:hover{background:#f9fafb}.bn-more summary:focus-visible{outline:2px solid #155eef;outline-offset:2px;border-radius:6px}

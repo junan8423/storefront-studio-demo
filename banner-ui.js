@@ -35,7 +35,7 @@
 
   // ---------- markup ----------
   const inp=(key,label,value,{type='text',max=40,placeholder='',help='',list:dl=''}={})=>
-    '<label class="field" for="bn-f-'+key+'">'+label+'<input id="bn-f-'+key+'" data-bn="'+key+'" type="'+type+'"'+(type==='text'||type==='url'?' maxlength="'+max+'"':'')+
+    '<label class="field" for="bn-f-'+key+'">'+label+'<input id="bn-f-'+key+'" data-bn="'+key+'" type="'+type+'" autocomplete="off"'+(type==='text'||type==='url'?' maxlength="'+max+'"':'')+
     ' value="'+esc(value)+'" placeholder="'+esc(placeholder)+'"'+(dl?' list="'+dl+'"':'')+(type==='url'?' inputmode="url" spellcheck="false"':'')+'>'+(help?'<small>'+esc(help)+'</small>':'')+'</label>';
   const sel=(key,label,value,options)=>'<label class="field" for="bn-f-'+key+'">'+label+'<select id="bn-f-'+key+'" data-bn="'+key+'">'+
     Object.entries(options).map(([k,v])=>'<option value="'+esc(k)+'"'+(k===value?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>';
@@ -239,6 +239,7 @@
       if(s.html){const box=byId('bn-strip-demo');if(box)box.innerHTML=stripHtml(b,b.color||'#111827');results[s.key]={overflow:false};continue;}
       const c=byId('bn-c-'+s.key);if(!c)continue;
       results[s.key]={overflow:paint(c,p,b,s,img,showSafe)};
+      c.setAttribute('aria-label',s.label+' 배너 미리보기: '+(kit.stripText(b)||'내용 없음')+(kit.conditionLine(b)?' · '+kit.conditionLine(b):''));
     }
     const out=checks(p,b);
     chosen(p,b).forEach(s=>{const el=document.querySelector('[data-badge="'+s.key+'"]');if(!el)return;
@@ -266,7 +267,7 @@
       '<button type="button" aria-label="띠 배너 닫기">×</button></div>\n'+
       '<style>#'+id+'{display:flex;align-items:center;min-height:40px;background:'+bg+';color:'+fg+';font-size:14px;font-weight:700;line-height:1.3}#'+id+'[hidden]{display:none}'+
       '#'+id+'>a,#'+id+'>span{flex:1;min-width:0;padding:0 8px 0 16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;color:inherit;text-decoration:none}'+
-      '#'+id+'>button{flex:none;width:44px;height:40px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}#'+id+'>button:focus-visible,#'+id+'>a:focus-visible{outline:2px solid currentColor;outline-offset:-4px}</style>\n'+
+      '#'+id+'>button{flex:none;width:44px;height:40px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}#'+id+'>a:hover,#'+id+'>button:hover{opacity:.85}#'+id+'>button:focus-visible,#'+id+'>a:focus-visible{outline:2px solid currentColor;outline-offset:-4px}</style>\n'+
       '<script>(function(){var el=document.getElementById('+jsStr(id)+');if(!el)return;var s=Date.parse('+jsStr(b.start||'')+'),e=Date.parse('+jsStr(b.end)+'),n=Date.now(),k='+jsStr(id)+',off=false;'+
       'try{off=localStorage.getItem(k)===new Date().toDateString();}catch(x){}if((isNaN(s)||n>=s)&&n<e&&!off)el.hidden=false;'+
       'el.querySelector("button").addEventListener("click",function(){el.hidden=true;try{localStorage.setItem(k,new Date().toDateString());}catch(x){}});})();</'+'script>\n';
