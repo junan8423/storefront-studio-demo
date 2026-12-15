@@ -12,6 +12,8 @@
   const memberKit=memberKitSource?memberKitSource():null;
   const infoKitSource=typeof root.StudioInfoKit==='function'?root.StudioInfoKit:typeof require==='function'?require('./info.js'):null;
   const infoKit=infoKitSource?infoKitSource():null;
+  const bannerKitSource=typeof root.StudioBannerKit==='function'?root.StudioBannerKit:typeof require==='function'?require('./banner.js'):null;
+  const bannerKit=bannerKitSource?bannerKitSource():null;
   // Colour roles: page (bg), surface, wash (surface-muted), ink (text), muted, line (border), accent (primary).
   // Derived in tokens(): onAccent, accentHover, focus, danger, success.
   const palettes = {
@@ -308,6 +310,8 @@
           foodType:product.foodType==='food'?'food':'hf',imported:product.imported===true,...details,...info};
       })
     };
+    out.banners=bannerKit?bannerKit.normalize(source.banners,{clean,id}):[];
+    out.bannerSizes=bannerKit?bannerKit.normalizeSizes(source.bannerSizes,{clean,id}):[];
     out.pages=pageKit?pageKit.normalize(source.pages,{clean,photo,day,id,productIds:out.products.map(p=>p.id),sections:list=>kit?kit.normalizeList(list):[]}):{};
     return out;
   }
@@ -777,6 +781,9 @@
     }
     const pageKit=typeof StudioPageKit==='function'?StudioPageKit():null;
     const promoKit=typeof StudioPromoKit==='function'?StudioPromoKit():null;
+    const bannerKit=typeof StudioBannerKit==='function'?StudioBannerKit():null;
+    // Quick banners (DESIGN.md 21) show only inside their time window; the newest start wins.
+    const liveBanners=()=>bannerKit&&Array.isArray(config.banners)?bannerKit.live(config.banners).sort((a,b)=>(b.start||'').localeCompare(a.start||'')):[];
     // Live events with a generated key visual: the strip banner and the product badges come from them.
     const liveEvents=()=>promoKit&&config.pages&&Array.isArray(config.pages.events)?config.pages.events.filter(e=>e.title&&e.promo&&promoKit.has(e.promo)&&(!e.start||e.start<=today)&&(!e.end||e.end>=today)):[];
     const eventBadge=p=>{const e=liveEvents().find(x=>x.promo.badge&&x.products.includes(p.id));return e?promoKit.badge(e,esc):'';};
@@ -873,12 +880,13 @@
       if(!product&&T!=='subscribe')buyMode='once';
       if(modal.open)modal.close();
       // Strip banner (mall-design-expert 20 §7): one message, closable for the day, never a load-time popup.
-      const stripEvent=liveEvents().find(e=>e.promo.strip);
-      const stripText=stripEvent?promoKit.stripText(stripEvent):config.promotion;
-      const ribbon=stripText&&!promoHidden?'<div class="pv-strip" role="region" aria-label="행사 안내">'+(stripEvent&&pageOn('event')?'<a href="#pg/event/'+esc(stripEvent.id)+'">'+esc(stripText)+'</a>':
+      const stripBanner=liveBanners().find(b=>b.strip);
+      const stripEvent=stripBanner?null:liveEvents().find(e=>e.promo.strip);
+      const stripText=stripBanner?bannerKit.stripText(stripBanner):stripEvent?promoKit.stripText(stripEvent):config.promotion;
+      const ribbon=stripText&&!promoHidden?'<div class="pv-strip" role="region" aria-label="행사 안내">'+(stripBanner&&stripBanner.url?'<a href="'+esc(stripBanner.url)+'"'+(/^https?:/.test(stripBanner.url)?' rel="noopener"':'')+'>'+esc(stripText)+'</a>':stripEvent&&pageOn('event')?'<a href="#pg/event/'+esc(stripEvent.id)+'">'+esc(stripText)+'</a>':
         '<button type="button" class="pv-strip-t" data-action="promo">'+esc(stripText)+'</button>')+'<button type="button" data-action="hide-strip" aria-label="띠 배너 닫기">×</button></div>':'';
       root.innerHTML='<a class="skip" href="#main">본문으로 이동</a>'+ribbon+header()+
-        '<main id="main" tabindex="-1" class="'+(product?'is-detail':page?'is-page':'is-home')+'">'+(product?detail(product):page?page.html:homes[T]())+'</main>'+footer()+
+        '<main id="main" tabindex="-1" class="'+(product?'is-detail':page?'is-page':'is-home')+'">'+(product?detail(product):page?page.html:(()=>{const b=liveBanners().find(x=>x.main),ph=b&&b.image&&find(b.image);return b?bannerKit.mainHtml(b,esc,ph&&ph.image):'';})()+homes[T]())+'</main>'+footer()+
         (T==='local'?'':'<button type="button" class="chat" data-action="chat" aria-label="고객 상담 안내">'+icon('chat')+'</button>');
       d.title=(product?product.name+' · ':page?page.title+' · ':'')+config.brand;
       if(page&&shopKit)shopKit.mount(d.getElementById('main'),{recentQ:list=>{if(Array.isArray(list)){store.set('-q',JSON.stringify(list.slice(0,10)));return list;}return listOf('-q',10);},setQuery:q=>{shopQuery=q;}});
@@ -960,7 +968,7 @@
       open('상품 비교','<div class="compare-wrap"><table class="compare"><thead><tr><th scope="col"><span class="sr">항목</span></th>'+list.map(p=>'<th scope="col"><a href="#p/'+esc(p.id)+'">'+esc(p.name)+'</a></th>').join('')+'</tr></thead><tbody>'+
         rows.map(([label,fn])=>'<tr><th scope="row">'+label+'</th>'+list.map(p=>'<td>'+fn(p)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>',source);
     }
-    const promo=source=>{const e=liveEvents().find(x=>x.promo.strip);open('이벤트 안내','<p>'+esc(e?promoKit.stripText(e):config.promotion)+'</p>'+(e&&e.summary?'<p>'+esc(e.summary)+'</p>':'')+btn('hide-promo','오늘 하루 보지 않기'),source);};
+    const promo=source=>{const bn=liveBanners().find(x=>x.strip),e=bn?null:liveEvents().find(x=>x.promo.strip);open('이벤트 안내','<p>'+esc(bn?bannerKit.stripText(bn):e?promoKit.stripText(e):config.promotion)+'</p>'+(bn&&bannerKit.conditionLine(bn)?'<p>'+esc(bannerKit.conditionLine(bn))+'</p>':'')+(e&&e.summary?'<p>'+esc(e.summary)+'</p>':'')+btn('hide-promo','오늘 하루 보지 않기'),source);};
     function add(p,n,source,quick){
       if(!p||p.soldOut)return;
       if(quick&&optionsOf(p).length){go('#p/'+p.id);say(obj(optionsOf(p).map(o=>o.name).join(', '))+' 고른 뒤 담아 주세요.');return;}
@@ -1614,7 +1622,8 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
 `;
   function build(input,options={}) {
     const normalized=normalize(input);
-    const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,feedback,ads,...data}=normalized;
+    const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,feedback,ads,bannerSizes,...data}=normalized;
+    data.banners=(data.banners||[]).filter(b=>b.end&&(b.strip||b.main)).map(({sizes,utm,campaign,created,...b})=>b);
     data.brand=data.brand||'내 스토어';
     data.products=data.products.filter(product=>product.name);
     data.startRoute=typeof options.route!=='string'?'':/^#p\/[a-z0-9-]{1,60}$/i.test(options.route)&&data.products.some(x=>'#p/'+x.id===options.route)?options.route:
@@ -1630,10 +1639,10 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
     return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
       '<meta name="theme-color" content="'+t.page+'">'+
       (data.introduction?'<meta name="description" content="'+String(data.introduction).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';').replace(/\s+/g,' ').slice(0,150)+'">':'')+
-      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+(shopKit?shopKit.css:'')+(memberKit?memberKit.css:'')+(infoKit?infoKit.css:'')+'</style></head>'+
+      '<link rel="icon" href="data:,"><title>'+data.brand.replace(/[<&]/g,'')+'</title>'+fontLinks(data)+'<style>'+fontRule(normalized)+':root{'+vars+'color-scheme:'+(luminance(t.page)<.2?'dark':'light')+'}'+css+(kit?kit.css:'')+(pageKit?pageKit.css:'')+(shopKit?shopKit.css:'')+(memberKit?memberKit.css:'')+(infoKit?infoKit.css:'')+(bannerKit?bannerKit.css:'')+'</style></head>'+
       '<body class="t-'+data.template+'"><div id="storefront"></div><p id="shop-status" role="status" aria-live="polite"></p>'+
       '<dialog id="shop-dialog" aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button type="button" class="close" data-action="close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="dialog-body"></div></dialog>'+
-      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(promoKitSource?'var StudioPromoKit='+promoKitSource.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+(memberKitSource?'var StudioMemberKit='+memberKitSource.toString()+';':'')+(infoKitSource?'var StudioInfoKit='+infoKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
+      '<script>'+(sectionKit?'var StudioSectionKit='+sectionKit.toString()+';':'')+(promoKitSource?'var StudioPromoKit='+promoKitSource.toString()+';':'')+(pageKitSource?'var StudioPageKit='+pageKitSource.toString()+';':'')+(shopKitSource?'var StudioShopKit='+shopKitSource.toString()+';':'')+(memberKitSource?'var StudioMemberKit='+memberKitSource.toString()+';':'')+(infoKitSource?'var StudioInfoKit='+infoKitSource.toString()+';':'')+(bannerKitSource?'var StudioBannerKit='+bannerKitSource.toString()+';':'')+'('+storefront.toString()+')('+json+');</script></body></html>';
   }
   const api={infoFor,healthCheck,isHf,hfNotDrug,hfImported,normalize,build,tokens,sections:kit,pages:pageKit,shop:shopKit,member:memberKit,info:infoKit,templates,detailTemplates,detailStyles,palettes,fonts,fontLinks,industries,infoLabels,legacyTemplates,contrast,fontRule,checkCount};
   if(typeof module==='object'&&module.exports) module.exports=api;
