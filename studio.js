@@ -18,7 +18,7 @@ function loadSample(industry){
   if(window.StudioSamples?.[industry])return Promise.resolve(window.StudioSamples[industry]);
   sampleRequests[industry]??=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='samples/'+industry+'.js?v=20261216a';
+    script.src='samples/'+industry+'.js?v=20261217a';
     script.onload=()=>window.StudioSamples?.[industry]?resolve(window.StudioSamples[industry]):reject(new Error('sample missing'));
     script.onerror=()=>{delete sampleRequests[industry];script.remove();reject(new Error('sample failed'));};
     document.head.append(script);
@@ -278,7 +278,8 @@ function renderEditor(){
   document.querySelectorAll('.tabs [data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
   byId('tip').textContent=tips[tab];
   editor.innerHTML=({brief:renderBrief,brand:renderBrand,catalog:renderCatalog,pages:p=>window.StudioPagesUI?StudioPagesUI.render(p):'',design:renderDesign,audit:renderAudit,handoff:renderHandoff,
-    banner:p=>window.StudioBannerUI?StudioBannerUI.render(p):'',ads:p=>window.StudioAds?StudioAds.render(p):''})[tab](project);
+    banner:p=>window.StudioBannerUI?StudioBannerUI.render(p):'',content:p=>window.StudioCreativeUI?StudioCreativeUI.render(p):'',
+    ads:p=>window.StudioAds?StudioAds.render(p):''})[tab](project);
   if(tab==='ads')window.StudioAds?.mounted(project);
   if(tab==='banner')window.StudioBannerUI?.mounted(project);
 }

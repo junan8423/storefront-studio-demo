@@ -179,6 +179,8 @@ function StudioSectionKit(){
     const s=source&&typeof source==='object'?source:{};
     const t=byId[s.type]||byId.free;
     const out={type:t.id,v:Object.hasOwn(t.v,s.v)?s.v:Object.keys(t.v)[0],bg:Object.hasOwn(backgrounds,s.bg)?s.bg:'auto'};
+    // Fixed id for 3번 detail photo requests (creative.js). Kept when valid, never made here.
+    if(typeof s.id==='string'&&/^s-[a-z0-9]{6,20}$/.test(s.id))out.id=s.id;
     for(const [key,max] of Object.entries(LEN))out[key]=str(s[key],max);
     out.image=pic(s.image);out.image2=pic(s.image2);
     out.url=youtube(s.url)?str(s.url,300):'';

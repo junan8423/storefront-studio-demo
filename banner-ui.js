@@ -5,7 +5,10 @@
   if(typeof StudioBannerKit!=='function')return;
   const kit=StudioBannerKit();
   let selected='',showSafe=true,drawTimer=0,drawRun=0;
-  const results={}; // size key -> {overflow}
+  const results={}; // size key -> {overflow, original}
+  // Approved 3번 originals (콘텐츠 tab) replace the drawn PNG for their size, byte for byte.
+  const ck=typeof StudioCreativeKit==='function'?StudioCreativeKit():null;
+  const originalOf=(p,b,s)=>{const o=p.creative&&p.creative.originals&&p.creative.originals[b.id];return o&&o[s.key]||null;};
 
   const list=p=>Array.isArray(p.banners)?p.banners:(p.banners=[]);
   const current=p=>list(p).find(b=>b.id===selected)||list(p)[0]||null;
@@ -30,6 +33,11 @@
     const over=chosen(p,b).map(s=>results[s.key]&&results[s.key].overflow?s.label:'').filter(Boolean).join(', ');
     const out=kit.check(b,{overflow:over,wording:wording(p,b)});
     if(chosen(p,b).length===0)out.push({level:'stop',text:'사이즈를 하나 이상 고르세요.'});
+    chosen(p,b).forEach(s=>{
+      const o=originalOf(p,b,s);if(!o)return;
+      if(ck&&o.copyKey&&o.copyKey!==ck.bannerCopyKey(b,kit))out.push({level:'warn',text:s.label+': 3번 원본을 받은 뒤 문구 · 기간 · 링크가 바뀌었습니다. ZIP에는 원본이 그대로 들어가니, 바뀐 내용이 필요하면 콘텐츠 탭에서 다시 요청하세요.'});
+      else out.push({level:'info',text:s.label+': 3번 승인 원본(판 '+o.revision+')을 받은 그대로 씁니다.'});
+    });
     return out;
   }
 
@@ -231,6 +239,15 @@
       '<span style="flex:1;min-width:0;padding:0 8px 0 16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center">'+esc(kit.stripText(b)||'행사명 · 혜택 · 종료일')+'</span>'+
       '<span aria-hidden="true" style="flex:none;width:44px;text-align:center;font-size:18px">×</span></div>';
   }
+  // Preview of an applied original: the file itself, scaled to the canvas, with the safe area on top.
+  async function drawOriginal(c,o,s){
+    const img=await new Promise((done,fail)=>{const i=new Image();i.onload=()=>done(i);i.onerror=fail;i.src=o.data;}).catch(()=>null);
+    const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+    if(img)ctx.drawImage(img,0,0,c.width,c.height);
+    if(!showSafe)return;
+    const r=kit.safeOf(s);ctx.save();ctx.setLineDash([14,10]);ctx.lineWidth=Math.max(3,c.width/400);ctx.strokeStyle='#ff3b30';
+    ctx.strokeRect(c.width*r.left,c.height*r.top,c.width*(1-r.left-r.right),c.height*(1-r.top-r.bottom));ctx.restore();
+  }
   async function draw(p){
     const run=++drawRun,raw=current(p);if(!raw)return;
     const b=clean(raw),img=await assets(p,b);
@@ -238,13 +255,15 @@
     for(const s of chosen(p,b)){
       if(s.html){const box=byId('bn-strip-demo');if(box)box.innerHTML=stripHtml(b,b.color||'#111827');results[s.key]={overflow:false};continue;}
       const c=byId('bn-c-'+s.key);if(!c)continue;
+      const o=originalOf(p,b,s);
+      if(o){results[s.key]={overflow:false,original:true};await drawOriginal(c,o,s);if(run!==drawRun)return;c.setAttribute('aria-label',s.label+' 배너 미리보기: 3번 승인 원본 '+o.width+'×'+o.height);continue;}
       results[s.key]={overflow:paint(c,p,b,s,img,showSafe)};
       c.setAttribute('aria-label',s.label+' 배너 미리보기: '+(kit.stripText(b)||'내용 없음')+(kit.conditionLine(b)?' · '+kit.conditionLine(b):''));
     }
     const out=checks(p,b);
     chosen(p,b).forEach(s=>{const el=document.querySelector('[data-badge="'+s.key+'"]');if(!el)return;
-      const bad=results[s.key]&&results[s.key].overflow;
-      el.textContent=bad?' · 넘침 확인':' · 안전 영역 안';el.dataset.state=bad?'warn':'ok';});
+      const bad=results[s.key]&&results[s.key].overflow,orig=results[s.key]&&results[s.key].original;
+      el.textContent=orig?' · 3번 원본':bad?' · 넘침 확인':' · 안전 영역 안';el.dataset.state=bad?'warn':'ok';});
     const box=byId('bn-check-box');if(box)box.innerHTML=checksHtml(p,b);
     const zip=byId('bn-zip');if(zip){const stop=out.some(x=>x.level==='stop');if(stop)zip.setAttribute('aria-disabled','true');else zip.removeAttribute('aria-disabled');}
   }
@@ -310,6 +329,13 @@
     const base=fileSafe(b.name||'banner');
     for(const s of sizes){
       if(s.html){entries.push(['strip/strip-banner.html',stripSnippet(b)]);files.push({name:'strip/strip-banner.html',note:'상단 띠 배너 HTML · 40px'});continue;}
+      const o=originalOf(p,b,s);
+      if(o&&ck){
+        let name=(s.use==='ad'?'ads/':'banners/')+base+'_'+s.w+'x'+s.h+'_'+startDay+(o.mime==='image/jpeg'?'.jpg':'.png');
+        for(let n=2;entries.some(e=>e[0]===name);n++)name=name.replace(/(-\d+)?\.(png|jpg)$/,'-'+n+'.$2');
+        entries.push([name,ck.fromDataUrl(o.data)]);
+        files.push({name,note:s.label+' '+s.w+'×'+s.h+' · 3번 승인 원본(판 '+o.revision+', SHA-256 '+o.sha256.slice(0,12)+'…), 받은 파일 그대로'});continue;
+      }
       const c=document.createElement('canvas');paint(c,p,b,s,img,false);
       const blob=await new Promise(done=>c.toBlob(done,'image/png'));
       if(!blob)throw new Error('PNG를 만들지 못했습니다: '+s.label);

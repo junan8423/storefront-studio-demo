@@ -10,6 +10,7 @@ const tips={
   audit:'네 가지 폭에서 자동 검사한 뒤 미리보기로 구매 과정을 직접 확인하세요.',
   handoff:'고객 정보와 견적은 프로젝트 JSON에만 저장됩니다.',
   banner:'기간 · 대상 · 혜택을 넣으면 사이트용 배너가 여러 사이즈로 한 번에 그려집니다. 카페24 반영은 README 순서대로 직접 하세요.',
+  content:'3번(콘텐츠 제작)에 카페24 배너 · 상세 사진 제작을 요청하고, 승인된 결과를 받은 그대로 가져옵니다. 광고 소재는 2번이 직접 요청합니다.',
   ads:'광고 소재와 광고용 상세 A/B, 꼬리표 붙은 링크를 만듭니다. 광고 집행은 광고 관리자에서 직접 하세요.'
 };
 const questions={
@@ -275,6 +276,8 @@ async function measure(key,story){
     if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5)issues.push(label+' 대비 4.5:1 미만');
   }
   async function settle(){
+    // This frame is never on screen, so lazy images would never start loading and the wait below would hang.
+    document.querySelectorAll('img[loading=lazy]').forEach(img=>{img.loading='eager';});
     await Promise.race([document.fonts.ready,wait(3000)]);
     await Promise.all(Array.from(document.images,img=>img.complete||new Promise(done=>{img.onload=img.onerror=()=>done();})));
     await wait(60);
