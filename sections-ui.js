@@ -170,7 +170,7 @@
       commit(project,(j===0&&act==='up')||(j===list.length-1&&act==='down')?'[data-sx-open="'+j+'"] summary':'[data-sx-act="'+act+'"][data-sx-path="'+j+'"]');
     }else if(act==='dup'){
       if(list.length>=kit.LIMIT)return;
-      const copy=structuredClone(section);list.splice(i+1,0,copy);opened.add(copy);focusIndex=i+1;
+      const copy=structuredClone(section);delete copy.id;list.splice(i+1,0,copy);opened.add(copy);focusIndex=i+1;
       commit(project,'[data-sx-open="'+(i+1)+'"] summary');report(t.name+' 섹션을 복제했습니다.');
     }else if(act==='del'){
       if(kit.hasContent(section)&&!window.confirm((i+1)+'번째 섹션 "'+(section.title||t.name)+'"을 삭제할까요?'))return;

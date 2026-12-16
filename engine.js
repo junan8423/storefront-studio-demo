@@ -13,6 +13,9 @@
   const infoKitSource=typeof root.StudioInfoKit==='function'?root.StudioInfoKit:typeof require==='function'?require('./info.js'):null;
   const infoKit=infoKitSource?infoKitSource():null;
   const bannerKitSource=typeof root.StudioBannerKit==='function'?root.StudioBannerKit:typeof require==='function'?require('./banner.js'):null;
+  // 3번 content pipeline requests and applied originals (creative.js). Studio-only data, never in the store page.
+  const creativeKitSource=typeof root.StudioCreativeKit==='function'?root.StudioCreativeKit:typeof require==='function'?require('./creative.js'):null;
+  const creativeKit=creativeKitSource?creativeKitSource():null;
   const bannerKit=bannerKitSource?bannerKitSource():null;
   // Colour roles: page (bg), surface, wash (surface-muted), ink (text), muted, line (border), accent (primary).
   // Derived in tokens(): onAccent, accentHover, focus, danger, success.
@@ -312,6 +315,7 @@
     };
     out.banners=bannerKit?bannerKit.normalize(source.banners,{clean,id}):[];
     out.bannerSizes=bannerKit?bannerKit.normalizeSizes(source.bannerSizes,{clean,id}):[];
+    if(creativeKit)out.creative=creativeKit.normalize(source.creative,{clean,id});
     out.pages=pageKit?pageKit.normalize(source.pages,{clean,photo,day,id,productIds:out.products.map(p=>p.id),sections:list=>kit?kit.normalizeList(list):[]}):{};
     return out;
   }
@@ -1622,7 +1626,7 @@ dialog input[type=search]{display:block;width:100%;min-height:48px;margin:8px 0 
 `;
   function build(input,options={}) {
     const normalized=normalize(input);
-    const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,feedback,ads,bannerSizes,...data}=normalized;
+    const {client,project,estimate,stage,updated,brief,fontData,cafeSequence,history,feedback,ads,bannerSizes,creative,...data}=normalized;
     data.banners=(data.banners||[]).filter(b=>b.end&&(b.strip||b.main)).map(({sizes,utm,campaign,created,...b})=>b);
     data.brand=data.brand||'내 스토어';
     data.products=data.products.filter(product=>product.name);
