@@ -5,9 +5,9 @@
   if(typeof StudioCreativeKit!=='function'||typeof StudioBannerKit!=='function')return;
   const ck=StudioCreativeKit(),bk=StudioBannerKit(),sk=window.StudioSections;
   const state={project:'',banner:'',sizes:null,product:'',picks:new Set(),ratios:{},due:'',check:null};
-  const pad=n=>String(n).padStart(2,'0');
-  const local=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
-  const when=v=>String(v||'').slice(0,16).replace('T',' ');
+  // Requests speak Korea time (+09:00, no daylight saving), whatever the PC's own zone is.
+  const kst=d=>new Date(d.getTime()+9*3600e3).toISOString().slice(0,16);
+  const when=v=>{const d=new Date(v);return isNaN(d)?'':kst(d).replace('T',' ');};
   const short=h=>String(h||'').slice(0,12)+'…';
   const store=p=>p.creative||(p.creative={requests:[],originals:{},applied:[]});
   const banners=p=>Array.isArray(p.banners)?p.banners:[];
@@ -21,7 +21,7 @@
   function reset(p){
     if(state.project===p.id)return;
     Object.assign(state,{project:p.id,banner:banners(p)[0]?.id||'',sizes:null,product:products(p)[0]?.id||'',picks:new Set(),ratios:{},
-      due:local(new Date(Date.now()+3*3600e3)),check:null});
+      due:kst(new Date(Date.now()+3*3600e3)),check:null});
   }
   // Detail photo requests bind to a fixed section id; sections made before this tab get one here.
   const sid=()=>'s-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join('');
@@ -78,7 +78,7 @@
       (c.out.errors.length?'<ul class="cr-errors">'+c.out.errors.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>':'')+
       '<ul class="cr-list cr-results">'+c.out.slots.map(s=>'<li data-state="'+(s.apply&&!c.out.errors.length?'ok':'stop')+'"><strong>'+esc(s.slotName||s.slotId)+'</strong><span>'+esc(s.state)+'</span>'+
         (s.file?'<small>'+s.file.width+'×'+s.file.height+' · '+esc(s.file.mime)+' · '+Math.round(s.file.bytes/1024)+' KB · SHA-256 '+esc(short(s.file.sha256))+'</small>':'')+
-        (s.apply?'<small class="cr-ok">적용 가능: 사람 승인 · 검사 5종 통과 · 파일 그대로 확인</small>':'<ul>'+s.problems.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>')+'</li>').join('')+'</ul>'+
+        (s.apply&&!c.out.errors.length?'<small class="cr-ok">적용 가능: 사람 승인 · 검사 5종 통과 · 파일 그대로 확인</small>':s.apply?'<small>이 자리는 통과했지만 위 결과 오류 때문에 적용하지 않습니다.</small>':'<ul>'+s.problems.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>')+'</li>').join('')+'</ul>'+
       '<div class="actions"><button type="button" class="button primary" id="cr-apply"'+(ok.length?'':' aria-disabled="true"')+'>승인된 원본 적용 ('+ok.length+'개)</button></div>'+
       '<p class="hint" id="cr-apply-status" role="status"></p>';
   }

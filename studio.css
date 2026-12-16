@@ -124,6 +124,9 @@ body{word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-num
  .field-row{grid-template-columns:1fr}
  .tabs button{padding:8px 4px;font-size:.875rem}
  .tabs{padding:0 4px}
+ /* Ten tabs: two even rows of five rather than one orphan on a second line. */
+ .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .tabs button{padding:8px 2px}
  .devices{width:100%}
  .devices button{flex:1}
  .preview-tools{padding:0 4px}
@@ -617,8 +620,8 @@ main{padding:20px clamp(16px,2.4vw,32px) 32px;max-width:1640px}
 .cr+.cr{padding-top:16px;border-top:1px solid var(--line)}
 .cr h3{margin:0;font-size:1rem}
 .cr h4{margin:6px 0 0;font-size:.9375rem}
-.cr-box{margin:0;padding:12px 14px 14px;border:1px solid #e4e7ec;border-radius:8px;display:grid;gap:10px;min-width:0}
-.cr-box legend{padding:0 6px;font-weight:700;font-size:.9375rem}
+.cr .cr-box{margin:0;padding:12px 14px 14px;border:1px solid #e4e7ec;border-radius:8px;display:grid;gap:10px;min-width:0}
+.cr .cr-box legend{padding:0 6px;margin:0;font-weight:700;font-size:.9375rem}
 .cr .cr-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;color:inherit}
 .cr-list small{color:var(--muted);font-weight:500}
 .cr-photo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
