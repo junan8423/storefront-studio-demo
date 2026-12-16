@@ -240,7 +240,7 @@ function results(project){
     (running?'화면을 측정하고 있습니다…':resultLines().map(line=>'<p>'+esc(line)+'</p>').join(''));
 }
 function renderAudit(project){
-  return '<h3>반응형 자동 검사</h3><p class="hint">360·390·768·1440px에서 홈, 첫 상품 상세, 주문서 창을 열어 가로 넘침, 44px 미만 터치 영역, 대체 텍스트 누락, 깨진 이미지, 스크립트 오류, 첫 화면 주요 버튼 위치, 본문·버튼 대비를 검사합니다.</p>'+
+  return '<h3>반응형 자동 검사</h3><p class="hint">360·390·768·1440px에서 홈, 첫 상품 상세, 주문서를 열어 가로 넘침, 44px 미만 터치 영역, 대체 텍스트 누락, 깨진 이미지, 스크립트 오류, 첫 화면 주요 버튼 위치, 본문·버튼 대비를 검사합니다.</p>'+
     '<button type="button" id="run-audit" class="button" '+(running?'disabled':'')+'>4개 화면 폭 검사</button>'+
     '<div id="results" role="status">'+results(project)+'</div>'+wordingAudit(project)+
     '<h3>직접 검수 <span id="progress">'+progress(project)+'</span></h3>'+
@@ -314,8 +314,15 @@ async function measure(key,story){
     if(buy){
       buy.click();
       await wait(60);
+      // With the checkout page on, buying moves to it, through the login page when logged out; go on as a guest like a shopper would.
+      const guest=[...document.querySelectorAll('[data-mb=guest-checkout]')].find(visible);
+      if(guest){guest.click();await wait(60);}
       const dialog=document.querySelector('dialog[open]');
-      if(!dialog)issues.push('주문서 창이 열리지 않음');
+      if(document.querySelector('form[data-mb-form=checkout]')){
+        await settle();
+        inspect('주문서','form[data-mb-form=checkout] button[type=submit]');
+      }
+      else if(!dialog)issues.push('주문서가 열리지 않음');
       else{
         const r=dialog.getBoundingClientRect();
         if(r.right>innerWidth+1||r.left<-1||dialog.scrollWidth>dialog.clientWidth+1)issues.push('주문서 창이 화면 폭을 넘음');
@@ -399,7 +406,7 @@ function designRecord(input){
     '','### 반경과 간격','- 반경 sm / md / lg / 버튼: '+[t.rSm,t.rMd,t.rLg,t.rBtn].join(' / '),'- 간격: 4/8 기준, 상품 간격 '+t.space,
     '','```css',':root {',...Object.entries(t).map(([key,value])=>'  --'+key+': '+value+';'),'}','```',
     '', '## 5. 콘텐츠 필요',...(needs.length?needs.map(x=>'- [콘텐츠 필요: '+x+']'):['- 없음']),
-    '', '## 6. 검수','### 자동 검사 (홈, 상품 상세 (상세 섹션이 있는 상품 우선), 주문서 창)',...findings(p).map(x=>'- '+x),...resultLines().map(x=>'- '+x),
+    '', '## 6. 검수','### 자동 검사 (홈, 상품 상세 (상세 섹션이 있는 상품 우선), 주문서)',...findings(p).map(x=>'- '+x),...resultLines().map(x=>'- '+x),
     '','### 직접 검수',...reviewItems.map((item,i)=>'- ['+(b.checks[i]?'x':' ')+'] '+item),
     '',b.notes||'검수 메모 없음','캡처 위치: '+(b.captures||'미기록'),
     '', '## 7. 변경 기록','| 날짜 | 변경 |','| --- | --- |',...(p.history.length?p.history.map(h=>'| '+h.date+' | '+h.text.replace(/\|/g,'/')+' |'):['| '+today()+' | 기록 시작 |']),

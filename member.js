@@ -709,6 +709,7 @@ function StudioMemberKit(){
 .mb-co{gap:16px}
 .mb-co-main{display:grid;gap:16px;min-width:0}
 .mb-co-main .mb-box+.mb-box{margin-top:0}
+.mb-co .pg-meta a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline}
 .mb-zip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 .mb-zip .btn{width:auto;min-height:48px}
 .mb-zip .pg-err{grid-column:1/-1}

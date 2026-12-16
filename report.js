@@ -66,7 +66,7 @@ function reportHtml(input,audit){
     '<section><h2>1. 요약</h2>'+rows(summary.map(([k,v,ok])=>'<tr><th scope="row">'+k+'</th><td>'+esc(v)+'</td><td>'+'<span class="'+(ok?'ok':'no')+'">'+(ok?'완료':'확인 필요')+'</span></td></tr>'),['항목','결과','상태'])+'</section>'+
     '<section class="shots"><h2>2. 화면</h2><div class="row">'+frame(html,390,844,.42,'홈 · 모바일 390px')+frame(html,1440,960,.27,'홈 · PC 1440px')+
     (detailHtml?frame(detailHtml,390,844,.42,'상품 상세 · 모바일 390px'+(story?' · '+story.name:'')):'')+'</div></section>'+
-    '<section><h2>3. 화면 검사</h2><p class="hint">각 폭에서 홈, 상품 상세, 주문서 창을 열어 가로 넘침, 44px 미만 터치 영역, 대체 텍스트 누락, 깨진 이미지, 주요 버튼 위치, 글자 대비 4.5:1, 스크립트 오류를 측정했습니다.</p>'+
+    '<section><h2>3. 화면 검사</h2><p class="hint">각 폭에서 홈, 상품 상세, 주문서를 열어 가로 넘침, 44px 미만 터치 영역, 대체 텍스트 누락, 깨진 이미지, 주요 버튼 위치, 글자 대비 4.5:1, 스크립트 오류를 측정했습니다.</p>'+
     (audited?rows(audit.map(row=>'<tr><th scope="row">'+(row.width?row.width+'px':'미완료')+'</th><td>'+(row.issues.length?esc(row.issues.join(' / ')):'측정 항목 통과')+'</td></tr>'),['폭','결과']):'<p>검사 기록이 없습니다.</p>')+'</section>'+
     '<section><h2>4. 광고 표현 검사</h2><p class="hint">'+esc(StudioRules.note)+' 기준 확인일 '+StudioRules.checkedOn+'.</p>'+
     (d.words.length?rows(d.words.map(x=>'<tr><td>'+esc(x.levelLabel)+'</td><td>'+esc(x.owner+' · '+x.label)+'<br><small>“'+esc(x.excerpt)+'”</small></td><td>'+esc(x.words.join(', '))+'</td><td>'+esc(x.category)+'<br><small>'+esc(x.basis)+'</small></td></tr>'),['판정','위치','표현','분류 · 근거']):'<p>걸린 표현이 없습니다.</p>')+'</section>'+
