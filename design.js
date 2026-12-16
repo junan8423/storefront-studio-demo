@@ -276,6 +276,8 @@ async function measure(key,story){
     if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5)issues.push(label+' 대비 4.5:1 미만');
   }
   async function settle(){
+    // This frame is never on screen, so lazy images would never start loading and the wait below would hang.
+    document.querySelectorAll('img[loading=lazy]').forEach(img=>{img.loading='eager';});
     await Promise.race([document.fonts.ready,wait(3000)]);
     await Promise.all(Array.from(document.images,img=>img.complete||new Promise(done=>{img.onload=img.onerror=()=>done();})));
     await wait(60);
