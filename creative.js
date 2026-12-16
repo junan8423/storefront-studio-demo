@@ -37,7 +37,15 @@ function StudioCreativeKit(){
     try{const u=new URL(url);for(const k of u.searchParams.keys()){const n=k.toLowerCase();if(n.startsWith('utm_')||TRACKING.includes(n))return true;}return false;}
     catch{return true;}
   }
-  const siteLink=url=>/^https?:\/\//i.test(String(url||''))&&!tracked(url)?new URL(url).href:'';
+  // A site slot keeps its destination but loses campaign tags and click ids.
+  function siteLink(url){
+    if(!/^https?:\/\//i.test(String(url||'')))return '';
+    try{
+      const u=new URL(url);
+      [...u.searchParams.keys()].forEach(k=>{const n=k.toLowerCase();if(n.startsWith('utm_')||TRACKING.includes(n))u.searchParams.delete(k);});
+      return u.href;
+    }catch{return '';}
+  }
 
   // ---- bytes ----
   function sniff(b){
@@ -265,7 +273,7 @@ function StudioCreativeKit(){
         if(issues.length)out.state+=' · '+issues.join(' / ');
         continue;
       }
-      if(!['fixem-codex','osos','reelstudio'].includes(s.engine))p.push('engine 값');
+      if(!['fixem-codex','osos','reelstudio'].includes(s.engine))p.push('engine 값이 규격에 없습니다(fixem-codex · osos · reelstudio)');
       const rc=s.rendered_copy;
       if(!isObj(rc)||!Array.isArray(rc.visible_text)||!Array.isArray(rc.spoken_text))p.push('rendered_copy 필요');
       else if(s.asset_type==='detail_image'&&(rc.visible_text.length||rc.spoken_text.length))p.push('상세 사진에 글자 · 대사가 있습니다(text_in_image: false)');

@@ -82,8 +82,9 @@ test('safe area rounds up to whole pixels',()=>{
 });
 
 test('site links drop tracking parameters; ids lowercase',()=>{
-  assert.equal(kit.siteLink('https://a.kr/x?utm_source=meta'),'');
-  assert.equal(kit.siteLink('https://a.kr/x?FBCLID=1'),'');
+  assert.equal(kit.siteLink('https://a.kr/x?utm_source=meta'),'https://a.kr/x');
+  assert.equal(kit.siteLink('https://a.kr/x?FBCLID=1&ref=home&utm_Medium=cpc'),'https://a.kr/x?ref=home');
+  assert.equal(kit.siteLink('ftp://a.kr/x'),'');
   assert.equal(kit.siteLink('#pg/event/1'),'');
   assert.equal(kit.siteLink('https://a.kr/x?id=1'),'https://a.kr/x?id=1');
   assert.equal(kit.toId('Site-ABC_1'),'site-abc_1');
